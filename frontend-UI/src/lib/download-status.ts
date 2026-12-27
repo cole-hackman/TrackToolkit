@@ -218,8 +218,18 @@ export function storeSearchLinks(track: DownloadStatusTrack): Array<{ site: stri
   ];
 }
 
-/** The page's filter buckets. */
-export type DownloadFilter = "downloadable" | "buy" | "unavailable" | "all";
+/** The page's filters, in the order it shows them. */
+export const DOWNLOAD_FILTERS = [
+  "downloadable",
+  "direct",
+  "gate",
+  "store",
+  "preorder",
+  "link",
+  "unavailable",
+  "all",
+] as const;
+export type DownloadFilter = (typeof DOWNLOAD_FILTERS)[number];
 
 export function matchesFilter(status: DownloadStatus, filter: DownloadFilter, track?: DownloadStatusTrack): boolean {
   switch (filter) {
@@ -229,9 +239,38 @@ export function matchesFilter(status: DownloadStatus, filter: DownloadFilter, tr
       // A blocked track keeps its row here when it would otherwise have had a
       // download, so it can still be selected and removed (see PR #60).
       return isFreeDownload(status) || (status.kind === "blocked" && !!track && (!!track.download_url || !!track.purchase_url));
-    case "buy":
-      return status.kind === "store" || status.kind === "preorder" || status.kind === "link";
+    case "direct":
+    case "gate":
+    case "store":
+    case "preorder":
+    case "link":
+      return status.kind === filter;
     case "unavailable":
       return status.kind === "none" || status.kind === "blocked";
   }
+}
+
+/**
+ * How many tracks each filter holds. A blocked track counts only as
+ * unavailable, although "downloadable" still lists it when it had a link.
+ */
+export function countByFilter(statuses: Iterable<DownloadStatus>): Record<DownloadFilter, number> {
+  const counts = { downloadable: 0, direct: 0, gate: 0, store: 0, preorder: 0, link: 0, unavailable: 0, all: 0 };
+  for (const status of statuses) {
+    for (const filter of DOWNLOAD_FILTERS) {
+      if (matchesFilter(status, filter)) counts[filter]++;
+    }
+  }
+  return counts;
+}
+
+/** The sites these statuses point at, most tracks first. */
+export function countBySite(statuses: Iterable<DownloadStatus>): Array<{ site: string; count: number }> {
+  const counts = new Map<string, number>();
+  for (const { site } of statuses) {
+    if (site) counts.set(site, (counts.get(site) ?? 0) + 1);
+  }
+  return [...counts]
+    .map(([site, count]) => ({ site, count }))
+    .sort((a, b) => b.count - a.count || a.site.localeCompare(b.site));
 }

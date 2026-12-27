@@ -34,6 +34,9 @@ const GATE_TRACKS = [
   { ...base, id: 9, title: "Cobrand Nine", permalink_url: "https://soundcloud.com/a/9", purchase_url: "https://drop.cobrand.com/a/nine", purchase_title: "Sign up" },
 ];
 
+const show = (page: Page, filter: string) =>
+  page.getByRole("group", { name: "Show" }).getByRole("button", { name: new RegExp(`^${filter} \\(`) }).click();
+
 type Posted = { type: string; queue: Array<Record<string, unknown>>; ts: number };
 // postMessage is delivered in a later task than the click that sent it, so a
 // read straight after the click can miss it. `posted` first lets that task run.
@@ -87,7 +90,15 @@ test("counts are honest and the default view lists only real downloads", async (
   await open(page);
   const main = page.locator("main");
   await expect(main.getByText("(2 downloadable)")).toBeVisible();
-  await expect(main.getByText("1 direct download · 1 free gate · 2 to buy or pre-order · 1 not available")).toBeVisible();
+  await expect(page.getByRole("group", { name: "Show" }).getByRole("button")).toHaveText([
+    "Downloadable (2)",
+    "Direct (1)",
+    "Free gates (1)",
+    "To buy (1)",
+    "Pre-order (1)",
+    "Not available (1)",
+    "Everything (5)",
+  ]);
   await expect(page.locator("#app-live-region")).toHaveText(/^2 downloadable tracks in /);
 
   await expect(page.getByRole("button", { name: "Download Direct One (free download)" })).toBeVisible();
@@ -99,7 +110,7 @@ test("counts are honest and the default view lists only real downloads", async (
 
 test("a store or pre-order is a link that says Buy / Pre-order — never a download button", async ({ page }) => {
   await open(page);
-  await page.getByLabel("Show").selectOption("buy");
+  await show(page, "Everything");
   const main = page.locator("main");
 
   const buy = page.getByRole("link", { name: "Buy Store Three on Beatport" });
@@ -113,7 +124,7 @@ test("a store or pre-order is a link that says Buy / Pre-order — never a downl
 
 test("a track with nothing on offer says why and where to look", async ({ page }) => {
   await open(page);
-  await page.getByLabel("Show").selectOption("unavailable");
+  await show(page, "Not available");
   const main = page.locator("main");
   await expect(main.getByText("Nothing Five")).toBeVisible();
   await expect(main.getByText(/hasn't enabled downloads/)).toBeVisible();
@@ -142,6 +153,60 @@ test("the normal list has a checkbox per automatic download, and only ticked tra
 });
 
 const ALL_TRACKS = [...TRACKS, ...GATE_TRACKS];
+
+test("Direct and Free gates each list only their own kind", async ({ page }) => {
+  await open(page);
+  const direct = page.getByRole("button", { name: "Download Direct One (free download)" });
+  const gate = page.getByRole("button", { name: "Download Gate Two via Hypeddit" });
+
+  await show(page, "Direct");
+  await expect(direct).toBeVisible();
+  await expect(gate).toHaveCount(0);
+
+  await show(page, "Free gates");
+  await expect(gate).toBeVisible();
+  await expect(direct).toHaveCount(0);
+  // One gate site: nothing to choose between.
+  await expect(page.getByLabel("Download gate")).toHaveCount(0);
+});
+
+test("Free gates narrows to one gate, and another filter clears it", async ({ page }) => {
+  await open(page, { tracks: ALL_TRACKS });
+  const main = page.locator("main");
+  await show(page, "Free gates");
+  const gate = page.getByLabel("Download gate");
+  await expect(gate.locator("option")).toHaveText(["All gates (4)", "Droploud (2)", "Cobrand (1)", "Hypeddit (1)"]);
+
+  await gate.selectOption("Droploud");
+  await expect(main.getByText("Droploud Six", { exact: true })).toBeVisible();
+  await expect(main.getByText("Droploud Seven", { exact: true })).toBeVisible();
+  await expect(main.getByText("Gate Two", { exact: true })).toHaveCount(0);
+  await expect(main.getByText("Cobrand Eight", { exact: true })).toHaveCount(0);
+
+  await show(page, "Direct");
+  await show(page, "Free gates");
+  await expect(gate).toHaveValue("");
+  await expect(main.getByText("Gate Two", { exact: true })).toBeVisible();
+});
+
+test("Select all shown ticks only what the filter shows, and keeps earlier picks", async ({ page }) => {
+  await open(page, { owner: true, tracks: ALL_TRACKS, extGates: "hypeddit,droploud,cobrand" });
+  await page.getByRole("checkbox", { name: "Select Direct One" }).check();
+  await show(page, "Free gates");
+  await page.getByLabel("Download gate").selectOption("Droploud");
+  await page.getByRole("button", { name: "Select all 2 shown" }).click();
+  await expect(page.getByRole("button", { name: "Download 3 selected" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Clear shown" }).click();
+  await expect(page.getByRole("button", { name: "Download 1 selected" })).toBeVisible();
+  // The whole-source buttons do not follow the filter.
+  await expect(page.getByRole("button", { name: "Auto-Download (4)" })).toBeVisible();
+});
+
+test("without download access there is no Select all shown", async ({ page }) => {
+  await open(page);
+  await expect(page.getByRole("button", { name: /^Select all/ })).toHaveCount(0);
+});
 
 const storedQueue = (page: Page) =>
   page.evaluate(() => {
@@ -182,7 +247,7 @@ test("a flag without hypeddit does not take the Hypeddit checkbox away", async (
 test("a Cobrand gate that is not a free download never gets a checkbox, flag or not", async ({ page }) => {
   await open(page, { owner: true, tracks: ALL_TRACKS, extGates: "hypeddit,droploud,cobrand" });
   await expect(page.getByRole("checkbox", { name: "Select Cobrand Eight" })).toBeVisible();
-  await page.getByLabel("Show").selectOption("buy");
+  await show(page, "Other links");
   await expect(page.getByRole("link", { name: "Open Cobrand Nine on Cobrand" })).toBeVisible();
   await expect(page.getByRole("checkbox", { name: "Select Cobrand Nine" })).toHaveCount(0);
 });
@@ -273,7 +338,7 @@ test("Clear empties the selection, and a store link never gets a checkbox", asyn
   await page.getByRole("button", { name: "Clear", exact: true }).click();
   await expect(page.getByRole("button", { name: /selected$/ })).toHaveCount(0);
 
-  await page.getByLabel("Show").selectOption("buy");
+  await show(page, "To buy");
   await expect(page.getByRole("link", { name: "Buy Store Three on Beatport" })).toBeVisible();
   await expect(page.getByRole("checkbox", { name: "Select Store Three" })).toHaveCount(0);
 });
@@ -295,8 +360,8 @@ test("Auto-Download opens with every Hypeddit track selected, and Export follows
 
 test("every view is axe-clean and does not overflow", async ({ page }) => {
   await open(page);
-  for (const view of ["downloadable", "buy", "unavailable", "all"]) {
-    await page.getByLabel("Show").selectOption(view);
+  for (const view of ["Downloadable", "Direct", "Free gates", "To buy", "Pre-order", "Not available", "Everything"]) {
+    await show(page, view);
     await page.mouse.move(0, 0);
     const results = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])

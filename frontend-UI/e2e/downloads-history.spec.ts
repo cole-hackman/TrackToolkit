@@ -52,7 +52,7 @@ test("an admin sees which tracks are already downloaded, and Download all queues
   await open(page);
   const main = page.locator("main");
   await expect(main.getByText("Downloaded 3 Oct", { exact: true })).toBeVisible();
-  await expect(main.getByText(/· 1 already downloaded/)).toBeVisible();
+  await expect(main.getByText("Hide tracks I’ve already downloaded (1)")).toBeVisible();
   await expect(page.getByRole("button", { name: "Download all new (2)" })).toBeVisible();
   // The row's own button still downloads it again.
   await expect(page.getByRole("button", { name: "Download Direct 2 (free download)" })).toBeVisible();
@@ -65,6 +65,7 @@ test("Hide tracks I've already downloaded removes them from the list", async ({ 
   await page.getByLabel("Hide tracks I’ve already downloaded").check();
   await expect(main.getByText("Direct 2", { exact: true })).toHaveCount(0);
   await expect(main.getByText("Direct 1", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Direct (2)", exact: true })).toBeVisible();
 
   await page.mouse.move(0, 0);
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
