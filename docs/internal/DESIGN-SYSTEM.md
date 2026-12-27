@@ -373,6 +373,10 @@ what a tool sends to SoundCloud.
   is a visible panel (was a spoken message only). `?url=` no longer pre-fills
   the playlist search (nothing in this repo links to it; the private
   extension repo was not checked).
+  Filters are `FilterChips` (one per kind of download, with counts) plus a
+  site menu for gates and stores (2026-12-27). They narrow the list and
+  "Select all N shown"; "Download all" and Auto-Download still mean the
+  whole source.
 - *Growth:* "Campaign Initiated!" is always success-tinted, even for a
   cancelled or failed batch (its existing copy already says "successfully";
   fixing that is a wording change). A finished batch clears the "Engagement

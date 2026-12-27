@@ -11,8 +11,11 @@ import { supportsFolderSave } from "@/lib/download-folder";
 import { DownloadCheckDialog, DownloadQueuePanel, DownloadQueueSheet, useDownloadQueue } from "@/components/downloads/DownloadQueue";
 import { DownloadLinkAction, DownloadStatusLine, downloadTone } from "@/components/downloads/DownloadStatus";
 import {
+  DOWNLOAD_FILTERS,
   type DownloadFilter,
   type DownloadStatus,
+  countByFilter,
+  countBySite,
   downloadStatus,
   isFreeDownload,
   matchesFilter,
@@ -23,6 +26,7 @@ import {
   BulkReviewDetails,
   ConfirmDialog,
   EmptyState,
+  FilterChips,
   IconButton,
   InlineAlert,
   ListSearch,
@@ -99,9 +103,21 @@ const FOLDER_MODE_KEY = "track-toolkit-download-folder";
 
 const FILTER_LABELS: Record<DownloadFilter, string> = {
   downloadable: "Downloadable",
-  buy: "To buy or pre-order",
+  direct: "Direct",
+  gate: "Free gates",
+  store: "To buy",
+  preorder: "Pre-order",
+  link: "Other links",
   unavailable: "Not available",
   all: "Everything",
+};
+
+/** Filters whose tracks can point at different sites, and the "any site" option of each. */
+const ANY_SITE: Partial<Record<DownloadFilter, string>> = {
+  gate: "All gates",
+  store: "All stores",
+  preorder: "All sites",
+  link: "All sites",
 };
 
 // Rows rendered per step. A large library is hundreds of rows (one real
@@ -115,6 +131,8 @@ const trackSearchText = (t: Track) => `${t.title} ${t.user?.username ?? ""}`;
 
 /** The queue-sent result, focused again after the gate confirmation closes. */
 const QUEUE_SENT_ID = "downloads-queue-sent";
+/** The track list's panel, scrolled to when a source is picked. */
+const TRACKS_PANEL_ID = "downloads-tracks";
 
 export default function DownloadsPage() {
   const queryClient = useQueryClient();
@@ -135,12 +153,13 @@ export default function DownloadsPage() {
 
   const [selectedSource, setSelectedSource] = useState<Playlist | null>(null);
   const [tracks, setTracks] = useState<Track[]>([]);
-  // Searches the list below the toolbar: what "Show" and the mode put there.
+  // Searches the list below it: what the filters and the mode put there.
   // Download all, Auto-Download's Select All and the row picks work on the
   // whole source as before; the search only narrows what is on screen.
   const [trackQuery, setTrackQuery] = useState("");
-  // Opens on what the page is for. The other buckets are one choice away.
+  // Opens on what the page is for. The other filters are one tap away.
   const [filter, setFilter] = useState<DownloadFilter>("downloadable");
+  const [site, setSite] = useState("");
   const [visibleCount, setVisibleCount] = useState(ROW_STEP);
 
   // Selection mode (remove from playlist)
@@ -267,14 +286,32 @@ export default function DownloadsPage() {
     }
   }, [selectedSource]);
 
-  const handleSelectSource = (p: Playlist) => {
+  // On most screens the source list fills the view, so a click on it changed
+  // nothing you could see. Pointer only: a keyboard user keeps their place.
+  const scrollToTracks = useRef(false);
+  useEffect(() => {
+    if (!selectedSource || !scrollToTracks.current) return;
+    scrollToTracks.current = false;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document
+      .getElementById(TRACKS_PANEL_ID)
+      ?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+  }, [selectedSource]);
+
+  const chooseFilter = (next: DownloadFilter) => {
+    setFilter(next);
+    setSite("");
+    setVisibleCount(ROW_STEP);
+  };
+
+  const handleSelectSource = (p: Playlist, viaPointer: boolean) => {
+    scrollToTracks.current = viaPointer;
     // The previous source's tracks must not be shown, picked or removed
     // under the new source's name while its own load; the sync effect
     // refills this from the cache at once when the new source is cached.
     setTracks([]);
     setSelectedSource(p);
-    setFilter("downloadable");
-    setVisibleCount(ROW_STEP);
+    chooseFilter("downloadable");
     setSelectionMode(false);
     setHypedditMode(false);
     setSelectedTrackIds(new Set());
@@ -461,23 +498,35 @@ export default function DownloadsPage() {
     [tracks, statusById],
   );
 
-  const counts = useMemo(() => {
-    const c = { direct: 0, gate: 0, buy: 0, unavailable: 0 };
-    for (const status of statusById.values()) {
-      if (status.kind === "direct") c.direct++;
-      else if (status.kind === "gate") c.gate++;
-      else if (status.kind === "store" || status.kind === "preorder" || status.kind === "link") c.buy++;
-      else c.unavailable++;
-    }
-    return c;
-  }, [statusById]);
+  // Everything the filters choose from, so their counts match the list.
+  const filterableTracks = useMemo(
+    () => (hideDownloaded ? tracks.filter((t) => !downloadedAt.has(t.id)) : tracks),
+    [tracks, hideDownloaded, downloadedAt],
+  );
+  const filterCounts = useMemo(
+    () => countByFilter(filterableTracks.map((t) => statusById.get(t.id)!)),
+    [filterableTracks, statusById],
+  );
+  // Filters with nothing in them are left out, except the default, "Everything"
+  // and the one in use.
+  const filterOptions = DOWNLOAD_FILTERS.filter(
+    (f) => filterCounts[f] > 0 || f === "downloadable" || f === "all" || f === filter,
+  ).map((f) => ({ value: f, label: FILTER_LABELS[f], count: filterCounts[f] }));
 
+  const tracksOfKind = useMemo(
+    () => filterableTracks.filter((t) => matchesFilter(statusById.get(t.id)!, filter, t)),
+    [filterableTracks, statusById, filter],
+  );
+  const anySite = ANY_SITE[filter];
+  const siteOptions = useMemo(
+    () => (anySite ? countBySite(tracksOfKind.map((t) => statusById.get(t.id)!)) : []),
+    [anySite, tracksOfKind, statusById],
+  );
+  // A site that "Hide" has emptied falls back to all of them.
+  const activeSite = siteOptions.some((o) => o.site === site) ? site : "";
   const listedTracks = useMemo(
-    () =>
-      tracks.filter(
-        (t) => matchesFilter(statusById.get(t.id)!, filter, t) && !(hideDownloaded && downloadedAt.has(t.id)),
-      ),
-    [tracks, statusById, filter, hideDownloaded, downloadedAt],
+    () => (activeSite ? tracksOfKind.filter((t) => statusById.get(t.id)!.site === activeSite) : tracksOfKind),
+    [tracksOfKind, statusById, activeSite],
   );
   const downloadedHere = useMemo(() => tracks.filter((t) => downloadedAt.has(t.id)).length, [tracks, downloadedAt]);
 
@@ -597,6 +646,13 @@ export default function DownloadsPage() {
   const baseList = hypedditMode ? gateTracks : listedTracks;
   const { results: shownTracks } = useListSearch(baseList, trackQuery, trackSearchText);
 
+  // What "Select all shown" ticks: every match, not only the rendered rows.
+  // Like "Download all", it leaves out what is already downloaded.
+  const selectableShown = isOwner
+    ? shownTracks.filter((t) => (isDirectPick(t) || isGatePick(t)) && !downloadedAt.has(t.id))
+    : [];
+  const unpickedShown = selectableShown.some((t) => !pickedIds.has(t.id));
+
   const handleDownload = async (track: Track) => {
     setDownloadError(null);
     const status = statusOf(track);
@@ -652,6 +708,7 @@ export default function DownloadsPage() {
       track={track}
       status={statusOf(track)}
       downloadedAt={downloadedAt.get(track.id)}
+      className="mt-0"
     />
   );
 
@@ -738,15 +795,18 @@ export default function DownloadsPage() {
                 }
                 selected={isLikedSource}
                 disabled={isRemoving}
-                onChoose={() =>
+                onChoose={(e) =>
                   !isLikedSource &&
-                  handleSelectSource({
-                    id: LIKED_TRACKS_ID,
-                    title: "Liked Tracks",
-                    track_count: likesCount ?? 0,
-                    artwork_url: "",
-                    kind: "playlist",
-                  })
+                  handleSelectSource(
+                    {
+                      id: LIKED_TRACKS_ID,
+                      title: "Liked Tracks",
+                      track_count: likesCount ?? 0,
+                      artwork_url: "",
+                      kind: "playlist",
+                    },
+                    e.detail > 0,
+                  )
                 }
               />
             </SelectableList>
@@ -759,8 +819,8 @@ export default function DownloadsPage() {
               playlists={playlists}
               mode="single"
               selectedIds={selectedSource && !isLikedSource ? [selectedSource.id] : []}
-              onChange={(next) => {
-                if (next[0]) handleSelectSource(next[0]);
+              onChange={(next, { viaPointer }) => {
+                if (next[0]) handleSelectSource(next[0], viaPointer);
               }}
               loading={loading}
               loadError={playlistsQuery.isError}
@@ -775,6 +835,8 @@ export default function DownloadsPage() {
         {selectedSource && (
           /* Track List */
           <Panel
+            id={TRACKS_PANEL_ID}
+            className="scroll-mt-4"
             title={
               <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 {selectedSource.id === LIKED_TRACKS_ID ? (
@@ -788,36 +850,36 @@ export default function DownloadsPage() {
                 </span>
               </span>
             }
+            /* Remove-from-playlist mode (playlists only, not likes) */
+            actions={
+              tracks.length === 0 || isLikedSource || hypedditMode ? undefined : !selectionMode ? (
+                <Button onClick={toggleSelectionMode} variant="secondary" className="text-muted-foreground">
+                  <CheckSquare className="w-4 h-4" />
+                  Select to Remove
+                </Button>
+              ) : (
+                <>
+                  <Button onClick={toggleSelectionMode} variant="secondary" className="text-muted-foreground">
+                    <X className="w-4 h-4" />
+                    Cancel
+                  </Button>
+                  <Button
+                    onClick={handleRemoveSelected}
+                    disabled={selectedTrackIds.size === 0 || isRemoving}
+                    variant="destructive"
+                  >
+                    {isRemoving ? (
+                      <LoadingSpinner className="w-4 h-4 text-current" />
+                    ) : (
+                      <Trash2 className="w-4 h-4" />
+                    )}
+                    Remove ({selectedTrackIds.size})
+                  </Button>
+                </>
+              )
+            }
           >
           <div className="space-y-4">
-            {!loadingTracks && tracks.length > 0 && (
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                <p className="text-sm text-muted-foreground">
-                  {plural(counts.direct, "direct download")} · {plural(counts.gate, "free gate")} ·{" "}
-                  {counts.buy.toLocaleString()} to buy or pre-order · {counts.unavailable.toLocaleString()} not available
-                  {isAdmin && historyQuery.data ? ` · ${downloadedHere.toLocaleString()} already downloaded` : ""}
-                </p>
-                {!hypedditMode && !selectionMode && (
-                  <div className="sm:w-56">
-                    <Select
-                      label="Show"
-                      value={filter}
-                      onChange={(e) => {
-                        setFilter(e.target.value as DownloadFilter);
-                        setVisibleCount(ROW_STEP);
-                      }}
-                    >
-                      {(Object.keys(FILTER_LABELS) as DownloadFilter[]).map((key) => (
-                        <option key={key} value={key}>
-                          {FILTER_LABELS[key]}
-                        </option>
-                      ))}
-                    </Select>
-                  </div>
-                )}
-              </div>
-            )}
-
             {/* Hypeddit progress banner (owner-only) */}
             {isOwner && showProgressBanner && (
               <div className="rounded-xl border border-border bg-card px-4 py-3">
@@ -841,87 +903,24 @@ export default function DownloadsPage() {
               </div>
             )}
 
-            {/* Toolbar */}
-            {tracks.length > 0 && (
+            {/* Bulk downloads: these cover the whole source, whatever the filters below show. */}
+            {isOwner && !selectionMode && directTracks.length + directDownloaded + gateTracks.length > 0 && (
               <div className="flex flex-wrap items-center gap-3">
                 {/* Queue every SoundCloud-native download (allow-listed accounts) */}
-                {isOwner && directTracks.length > 0 && !selectionMode && !hypedditMode && (
+                {directTracks.length > 0 && !hypedditMode && (
                   <Button onClick={startQueue} disabled={queue.state.running}>
                     <Download className="w-4 h-4" aria-hidden="true" />
                     {directDownloaded > 0 ? `Download all new (${directTracks.length})` : `Download all (${directTracks.length})`}
                   </Button>
                 )}
-                {isOwner && directTracks.length > 0 && folderSupported && !selectionMode && !hypedditMode && (
-                  <label className="touch-44 flex cursor-pointer items-center gap-3">
-                    <input
-                      type="checkbox"
-                      checked={folderMode}
-                      onChange={(e) => chooseFolderMode(e.target.checked)}
-                      disabled={queue.state.running}
-                      className="h-6 w-6 shrink-0 cursor-pointer accent-primary"
-                    />
-                    <span className="text-sm text-foreground">Save into a folder I choose, named &ldquo;Artist - Title&rdquo;</span>
-                  </label>
-                )}
-                {isOwner && directTracks.length === 0 && directDownloaded > 0 && !selectionMode && !hypedditMode && (
+                {directTracks.length === 0 && directDownloaded > 0 && !hypedditMode && (
                   <p className="text-sm text-muted-foreground">
                     All {directDownloaded.toLocaleString()} direct downloads here are already downloaded.
                   </p>
                 )}
-                {isAdmin && downloadedHere > 0 && !selectionMode && !hypedditMode && (
-                  <label className="touch-44 flex cursor-pointer items-center gap-3">
-                    <input
-                      type="checkbox"
-                      checked={hideDownloaded}
-                      onChange={(e) => {
-                        setHideDownloaded(e.target.checked);
-                        setVisibleCount(ROW_STEP);
-                      }}
-                      className="h-6 w-6 shrink-0 cursor-pointer accent-primary"
-                    />
-                    <span className="text-sm text-foreground">Hide tracks I&rsquo;ve already downloaded</span>
-                  </label>
-                )}
 
-                {/* Remove-from-playlist mode (playlists only, not likes) */}
-                {selectedSource.id !== LIKED_TRACKS_ID && !hypedditMode && (
-                  !selectionMode ? (
-                    <Button
-                      onClick={toggleSelectionMode}
-                      variant="secondary"
-                      className="text-muted-foreground"
-                    >
-                      <CheckSquare className="w-4 h-4" />
-                      Select to Remove
-                    </Button>
-                  ) : (
-                    <>
-                      <Button
-                        onClick={toggleSelectionMode}
-                        variant="secondary"
-                        className="text-muted-foreground"
-                      >
-                        <X className="w-4 h-4" />
-                        Cancel
-                      </Button>
-                      <Button
-                        onClick={handleRemoveSelected}
-                        disabled={selectedTrackIds.size === 0 || isRemoving}
-                        variant="destructive"
-                      >
-                        {isRemoving ? (
-                          <LoadingSpinner className="w-4 h-4 text-current" />
-                        ) : (
-                          <Trash2 className="w-4 h-4" />
-                        )}
-                        Remove ({selectedTrackIds.size})
-                      </Button>
-                    </>
-                  )
-                )}
-
-                {/* Auto-Download batch mode (owner-only, only when a gate the extension can work exists) */}
-                {isOwner && gateTracks.length > 0 && !selectionMode && (
+                {/* Auto-Download batch mode (only when a gate the extension can work exists) */}
+                {gateTracks.length > 0 && (
                   !hypedditMode ? (
                     <Button onClick={toggleHypedditMode} variant="secondary">
                       <Zap className="w-4 h-4" />
@@ -984,22 +983,101 @@ export default function DownloadsPage() {
                     </>
                   )
                 )}
+
+                {directTracks.length > 0 && folderSupported && !hypedditMode && (
+                  <label className="touch-44 flex w-full cursor-pointer items-center gap-3">
+                    <input
+                      type="checkbox"
+                      checked={folderMode}
+                      onChange={(e) => chooseFolderMode(e.target.checked)}
+                      disabled={queue.state.running}
+                      className="h-6 w-6 shrink-0 cursor-pointer accent-primary"
+                    />
+                    <span className="text-sm text-foreground">Save into a folder I choose, named &ldquo;Artist - Title&rdquo;</span>
+                  </label>
+                )}
               </div>
             )}
 
+            {!loadingTracks && tracks.length > 0 && !hypedditMode && (
+              <FilterChips label="Show" value={filter} options={filterOptions} onChange={chooseFilter} />
+            )}
+
             {!loadingTracks && tracks.length > 0 && (
-              <ListSearch
-                label="Search tracks"
-                value={trackQuery}
-                onChange={(value) => {
-                  setTrackQuery(value);
-                  setVisibleCount(ROW_STEP);
-                }}
-                shown={shownTracks.length}
-                total={baseList.length}
-                noun={baseList.length === 1 ? "track" : "tracks"}
-                placeholder="Search by title or artist…"
-              />
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+                {!hypedditMode && anySite && siteOptions.length > 1 && (
+                  <div className="sm:w-56">
+                    <Select
+                      aria-label={filter === "gate" ? "Download gate" : "Site"}
+                      value={activeSite}
+                      onChange={(e) => {
+                        setSite(e.target.value);
+                        setVisibleCount(ROW_STEP);
+                      }}
+                    >
+                      <option value="">
+                        {anySite} ({tracksOfKind.length.toLocaleString()})
+                      </option>
+                      {siteOptions.map(({ site: name, count }) => (
+                        <option key={name} value={name}>
+                          {name} ({count.toLocaleString()})
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                )}
+                <ListSearch
+                  className="flex-1"
+                  label="Search tracks"
+                  value={trackQuery}
+                  onChange={(value) => {
+                    setTrackQuery(value);
+                    setVisibleCount(ROW_STEP);
+                  }}
+                  shown={shownTracks.length}
+                  total={baseList.length}
+                  noun={baseList.length === 1 ? "track" : "tracks"}
+                  placeholder="Search by title or artist…"
+                />
+              </div>
+            )}
+
+            {!loadingTracks && !selectionMode && !hypedditMode && (selectableShown.length > 0 || downloadedHere > 0) && (
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                {selectableShown.length > 0 && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    nowrap
+                    onClick={() => {
+                      const next = new Set(pickedIds);
+                      for (const t of selectableShown) {
+                        if (unpickedShown) next.add(t.id);
+                        else next.delete(t.id);
+                      }
+                      setPickedIds(next);
+                    }}
+                  >
+                    {unpickedShown ? `Select all ${selectableShown.length.toLocaleString()} shown` : "Clear shown"}
+                  </Button>
+                )}
+                {downloadedHere > 0 && (
+                  <label className="touch-44 flex cursor-pointer items-center gap-3">
+                    <input
+                      type="checkbox"
+                      checked={hideDownloaded}
+                      onChange={(e) => {
+                        setHideDownloaded(e.target.checked);
+                        setVisibleCount(ROW_STEP);
+                      }}
+                      className="h-6 w-6 shrink-0 cursor-pointer accent-primary"
+                    />
+                    <span className="text-sm text-foreground">
+                      Hide tracks I&rsquo;ve already downloaded ({downloadedHere.toLocaleString()})
+                    </span>
+                  </label>
+                )}
+              </div>
             )}
 
             <div>
@@ -1014,9 +1092,11 @@ export default function DownloadsPage() {
                   icon={<Download className="w-12 h-12" />}
                   title={filter === "downloadable" ? "No downloadable tracks found" : `Nothing under “${FILTER_LABELS[filter]}”`}
                   description={
-                    filter === "downloadable" && counts.buy + counts.unavailable > 0
-                      ? `${counts.buy.toLocaleString()} to buy or pre-order and ${counts.unavailable.toLocaleString()} not available — change “Show” to see them.`
-                      : "Try another playlist or source."
+                    hideDownloaded && downloadedHere > 0
+                      ? "Tracks you've already downloaded are hidden."
+                      : filter === "downloadable" && filterCounts.all > 0
+                        ? "Pick another filter to see what else is here."
+                        : "Try another playlist or source."
                   }
                 />
               ) : shownTracks.length === 0 ? (
@@ -1100,10 +1180,13 @@ export default function DownloadsPage() {
                             <div className="truncate font-semibold text-foreground">
                               {track.title}
                             </div>
-                            <div className="truncate text-sm text-muted-foreground">
-                              {track.user?.username} • {formatDuration(track.duration)}
+                            {/* One line when both fit; the status wraps under when they don't. */}
+                            <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+                              <span className="max-w-full truncate text-sm text-muted-foreground">
+                                {track.user?.username} • {formatDuration(track.duration)}
+                              </span>
+                              {renderStatusLine(track)}
                             </div>
-                            {renderStatusLine(track)}
                           </div>
                           {renderAction(track)}
                         </div>

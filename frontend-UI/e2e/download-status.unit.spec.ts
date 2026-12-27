@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { downloadStatus, isFreeDownload, matchesFilter, storeSearchLinks } from "../src/lib/download-status";
+import { countByFilter, countBySite, downloadStatus, isFreeDownload, matchesFilter, storeSearchLinks } from "../src/lib/download-status";
 
 /**
  * Pure unit tests for the one function that decides what "downloadable"
@@ -89,7 +89,40 @@ test("filters: downloadable keeps a blocked track that had a link, so it can sti
   expect(matchesFilter(downloadStatus(blockedWithLink), "downloadable", blockedWithLink)).toBe(true);
   expect(matchesFilter(downloadStatus(blockedBare), "downloadable", blockedBare)).toBe(false);
   const store = t({ purchase_url: "https://www.beatport.com/x" });
-  expect(matchesFilter(downloadStatus(store), "buy", store)).toBe(true);
+  expect(matchesFilter(downloadStatus(store), "store", store)).toBe(true);
   expect(matchesFilter(downloadStatus(store), "downloadable", store)).toBe(false);
   expect(matchesFilter(downloadStatus(t()), "unavailable", t())).toBe(true);
+});
+
+test("each filter holds one kind, and the counts add up", () => {
+  const url = "https://api.soundcloud.com/tracks/1/download";
+  const statuses = [
+    t({ download_url: url }),
+    t({ purchase_url: "https://hypeddit.com/x" }),
+    t({ purchase_url: "https://hypeddit.com/y" }),
+    t({ purchase_url: "https://droploud.com/x" }),
+    t({ purchase_url: "https://www.beatport.com/x", purchase_title: "Buy" }),
+    t({ purchase_url: "https://www.beatport.com/y", purchase_title: "PRE ORDER" }),
+    t({ purchase_url: "https://www.patreon.com/x" }),
+    t(),
+    // Listed under "downloadable" so it can be removed, but not counted there.
+    t({ access: "blocked", download_url: url }),
+  ].map((track) => downloadStatus(track));
+
+  expect(countByFilter(statuses)).toEqual({
+    downloadable: 4,
+    direct: 1,
+    gate: 3,
+    store: 1,
+    preorder: 1,
+    link: 1,
+    unavailable: 2,
+    all: 9,
+  });
+  const gates = statuses.filter((s) => matchesFilter(s, "gate"));
+  expect(countBySite(gates)).toEqual([
+    { site: "Hypeddit", count: 2 },
+    { site: "Droploud", count: 1 },
+  ]);
+  expect(countBySite([downloadStatus(t())])).toEqual([]);
 });

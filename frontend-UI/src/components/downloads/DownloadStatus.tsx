@@ -3,6 +3,7 @@
 import { ExternalLink } from "lucide-react";
 import { type DownloadKind, type DownloadStatus, type DownloadStatusTrack, storeSearchLinks } from "@/lib/download-status";
 import { downloadedLabel } from "@/lib/download-history";
+import { cn } from "@/lib/utils";
 
 /**
  * Status chips: a word, coloured by token. The colour is decoration — the
@@ -19,11 +20,24 @@ const CHIP_TONE: Record<DownloadKind, string> = {
   none: "text-muted-foreground",
 };
 
-/** Status chip + the reason in words; for "nothing offered", where to look. */
-export function DownloadStatusLine({ track, status, downloadedAt }: { track: DownloadStatusTrack; status: DownloadStatus; downloadedAt?: string | null }) {
+/** Kinds whose chip already says all of `reason`, so the row leaves it out. */
+const CHIP_SAYS_IT: ReadonlySet<DownloadKind> = new Set(["direct", "gate", "store"]);
+
+/** Status chip, plus the reason when the chip can't say it; for "nothing offered", where to look. */
+export function DownloadStatusLine({
+  track,
+  status,
+  downloadedAt,
+  className,
+}: {
+  track: DownloadStatusTrack;
+  status: DownloadStatus;
+  downloadedAt?: string | null;
+  className?: string;
+}) {
   const search = status.kind === "none" ? storeSearchLinks(track) : [];
   return (
-    <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+    <div className={cn("mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs", className)}>
       {downloadedAt && (
         <span className="rounded-md border border-border bg-card px-1.5 py-0.5 font-medium text-success-text">
           {downloadedLabel(downloadedAt)}
@@ -32,7 +46,7 @@ export function DownloadStatusLine({ track, status, downloadedAt }: { track: Dow
       <span className={`rounded-md border border-border bg-card px-1.5 py-0.5 font-medium ${CHIP_TONE[status.kind]}`}>
         {status.label}
       </span>
-      <span className="min-w-0 text-muted-foreground">{status.reason}</span>
+      {!CHIP_SAYS_IT.has(status.kind) && <span className="min-w-0 text-muted-foreground">{status.reason}</span>}
       {search.length > 0 && (
         <span className="text-muted-foreground">
           Search:{" "}
