@@ -156,10 +156,12 @@ export const validateMergePlaylists = [
     .toBoolean(),
   body('title')
     .optional()
+    .isString()
+    .withMessage('Title must be text')
+    .customSanitizer((value) => stripControlChars(value))
     .trim()
     .isLength({ min: 1, max: 200 })
-    .withMessage('Title must be between 1 and 200 characters')
-    .escape(),
+    .withMessage('Title must be between 1 and 200 characters'),
   // Custom: title is required when targetPlaylistId is absent
   body('title').custom((value, { req }) => {
     if (!req.body.targetPlaylistId && !value) {
@@ -256,10 +258,12 @@ export const validateUpdatePlaylist = [
     }),
   body('title')
     .optional()
+    .isString()
+    .withMessage('Title must be text')
+    .customSanitizer((value) => stripControlChars(value))
     .trim()
     .isLength({ min: 1, max: 200 })
-    .withMessage('Title must be between 1 and 200 characters')
-    .escape(),
+    .withMessage('Title must be between 1 and 200 characters'),
   handleValidationErrors
 ];
 
@@ -314,10 +318,12 @@ export const validateCreateFromLikes = [
   scalarIdField('targetPlaylistId', 'targetPlaylistId must be a positive integer').optional(),
   body('title')
     .optional()
+    .isString()
+    .withMessage('Title must be text')
+    .customSanitizer((value) => stripControlChars(value))
     .trim()
     .isLength({ min: 1, max: 200 })
-    .withMessage('Title must be between 1 and 200 characters')
-    .escape(),
+    .withMessage('Title must be between 1 and 200 characters'),
   // Custom: title is required when targetPlaylistId is absent
   body('title').custom((value, { req }) => {
     if (!req.body.targetPlaylistId && !value) {
@@ -415,10 +421,12 @@ export const validateCreateFromFollowedLikes = [
   scalarIdField('targetPlaylistId', 'targetPlaylistId must be a positive integer').optional(),
   body('title')
     .optional()
+    .isString()
+    .withMessage('Title must be text')
+    .customSanitizer((value) => stripControlChars(value))
     .trim()
     .isLength({ min: 1, max: 200 })
-    .withMessage('Title must be between 1 and 200 characters')
-    .escape(),
+    .withMessage('Title must be between 1 and 200 characters'),
   body('trackIds').custom((value, { req }) => {
     if (req.body.mode === 'selected' && (!Array.isArray(value) || value.length === 0)) {
       throw new Error('trackIds is required when mode is selected');
@@ -441,10 +449,12 @@ export const validateCloneFollowedPlaylists = [
   scalarIdField('playlistIds.*', 'Each playlistId must be a positive integer'),
   body('titlePrefix')
     .optional()
+    .isString()
+    .withMessage('Title prefix must be text')
+    .customSanitizer((value) => stripControlChars(value))
     .trim()
     .isLength({ min: 1, max: 200 })
-    .withMessage('Title prefix must be between 1 and 200 characters')
-    .escape(),
+    .withMessage('Title prefix must be between 1 and 200 characters'),
   handleValidationErrors
 ];
 
