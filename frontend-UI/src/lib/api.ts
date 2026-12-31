@@ -7,6 +7,8 @@
  * redirects the user to /login so they can re-authenticate.
  */
 
+import { isDemo } from "@/lib/demo/mode";
+
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "";
 
 /** Callback set by AuthProvider so the interceptor can clear React state */
@@ -38,10 +40,18 @@ function handleExpiredSession() {
 }
 
 /**
+ * Set by the first request made in the demo, and never unset: a demo page
+ * that the Back button restores after the demo ended still holds sample ids,
+ * which must not be sent to the real API.
+ */
+let demoPage = false;
+
+/**
  * Drop-in replacement for `fetch()` that:
  *  1. Prepends API_BASE automatically
  *  2. Sends credentials: "include" by default
  *  3. Intercepts 401 responses → clears session + redirects to /login
+ *  4. In the demo, answers from sample data and sends nothing
  *
  * Usage:
  *   import { apiFetch } from "@/lib/api";
@@ -51,6 +61,12 @@ export async function apiFetch(
   path: string,
   init?: RequestInit,
 ): Promise<Response> {
+  demoPage ||= isDemo();
+  if (demoPage) {
+    const { demoFetch } = await import("@/lib/demo/backend");
+    return demoFetch(path, init);
+  }
+
   const url = path.startsWith("http") ? path : `${API_BASE}${path}`;
 
   const response = await fetch(url, {
