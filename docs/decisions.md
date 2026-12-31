@@ -2,6 +2,29 @@
 
 Settled choices agents must not undo. Moved word for word from the Decisions section of docs/internal/STATE.md (64 entries on 2026-11-12; the three newest sections on 2026-12-22). Equally binding as if they were still in the state file. New decisions go at the top.
 
+### From the 2026-12-31 demo session
+Cole asked for the demo and left the choices to be logged; he reviews them in
+the pull request.
+- **`/demo/` runs the real app on a sample library, in the browser only.**
+  With the demo on, `apiFetch` is answered by `frontend-UI/src/lib/demo/` and
+  sends nothing. A path it does not know is refused, never forwarded, so a
+  page that calls a new route needs an answer in `lib/demo/backend.ts`
+  (`e2e/demo.unit.spec.ts` lists any that are missing).
+- **It opens from the home hero (in place of "See what it does"), the home
+  page's last section, the login page and each public tool page.** Connect
+  stays the first button everywhere.
+- **The songs are real and dated, not live** (`lib/demo/songs.ts`): Beatport's
+  Top 100 pages refuse automated reads, so the names come from the lists it
+  publishes in its articles. Accounts are invented, and lengths, plays, BPM
+  and download links are samples; the demo bar says so. This is the one place
+  a sample library names real tracks (the hero loop still does not).
+- **No audio, no files, no cover art**: covers are drawn in code, a download
+  shows a message, and made-up gate and account links do not open.
+- **The demo shows what an ordinary account gets**, so the owner-only tools
+  (download queue, Sort Likes, Rekordbox gaps, Split by Genre) are not in it.
+- **Demo events are named `demo_*` and carry `demo: true`**, so trying a tool
+  never counts as using it; the operation log gets nothing.
+
 ### From the 2026-12-23 split-by-genre session
 - **Split by Genre is admin-only for now, takes likes or one playlist, and
   groups by family with a subgenre switch** (Cole, 2026-12-23). It only
