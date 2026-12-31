@@ -1,4 +1,5 @@
 import type { PostHog } from "posthog-js/dist/module.no-external";
+import { isDemo } from "./demo/mode";
 
 /**
  * The one import of PostHog. Every file takes `posthog` from here.
@@ -157,7 +158,9 @@ const posthog = {
     // A replayed capture keeps the time it happened, not the time it was sent.
     // (Exceptions and log lines have no such option and take the replay time.)
     const sent = client ? options : { timestamp: new Date(), ...options };
-    run((ph) => ph.capture(event, properties, sent));
+    // "demo_playlist_cloned", so trying a tool never counts as using it.
+    const name = isDemo() && !event.startsWith("demo_") ? `demo_${event}` : event;
+    run((ph) => ph.capture(name, properties, sent));
   },
   captureException(...args: Parameters<PostHog["captureException"]>) {
     run((ph) => ph.captureException(...args));

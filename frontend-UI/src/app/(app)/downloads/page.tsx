@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Download, Heart, ListMusic, Trash2, X, CheckSquare, Zap } from "lucide-react";
 import { apiFetch, readApiErrorMessage } from "@/lib/api";
 import { startSoundCloudDownload } from "@/lib/download";
+import { stopDemoLink } from "@/lib/demo/mode";
 import { downloadedMap } from "@/lib/download-history";
 import { supportsFolderSave } from "@/lib/download-folder";
 import { DownloadCheckDialog, DownloadQueuePanel, DownloadQueueSheet, useDownloadQueue } from "@/components/downloads/DownloadQueue";
@@ -659,7 +660,7 @@ export default function DownloadsPage() {
     if (status.kind === "blocked") return;
 
     if (status.kind !== "direct" || !track.download_url) {
-      if (status.href) window.open(status.href, "_blank", "noopener,noreferrer");
+      if (status.href && !stopDemoLink(status.href)) window.open(status.href, "_blank", "noopener,noreferrer");
       return;
     }
 

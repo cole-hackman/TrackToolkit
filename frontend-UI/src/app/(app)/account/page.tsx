@@ -17,6 +17,7 @@ import {
 import { SupportLink } from "@/components/SupportLink";
 import { useAuth } from "@/contexts/AuthContext";
 import { apiFetch } from "@/lib/api";
+import { leaveDemo } from "@/lib/demo/mode";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "";
 
@@ -39,6 +40,31 @@ const RETENTION: { what: string; keptFor: string }[] = [
   },
 ];
 
+export default function AccountPage() {
+  const { demo } = useAuth();
+  return demo ? <DemoAccount /> : <AccountDetails />;
+}
+
+/** The demo has no account, so there is nothing to export or delete. */
+function DemoAccount() {
+  return (
+    <PageContainer kind="form">
+      <PageHeader title="Account" description="The demo has no account behind it." />
+      <Panel title="Nothing is stored about you" className="space-y-4">
+        <p className="text-sm text-muted-foreground">
+          Your changes to the sample library stay in this browser tab and are gone when you close it or exit
+          the demo. With your own SoundCloud connected, this page is where you download your data,
+          disconnect, or delete your account.
+        </p>
+        <Button variant="outline" onClick={() => leaveDemo("/")} className="w-full sm:w-auto">
+          <LogOut className="h-4 w-4" aria-hidden="true" />
+          Exit the demo
+        </Button>
+      </Panel>
+    </PageContainer>
+  );
+}
+
 /**
  * Everything a person can do about their own data, on one page: see it, take
  * it with them, hand the SoundCloud grant back, or delete the account
@@ -47,7 +73,7 @@ const RETENTION: { what: string; keptFor: string }[] = [
  * word, so the dialog is a mirror of the API's own guard rather than the only
  * thing standing between a stray click and the row.
  */
-export default function AccountPage() {
+function AccountDetails() {
   const { user } = useAuth();
   const announce = useAnnounce();
 

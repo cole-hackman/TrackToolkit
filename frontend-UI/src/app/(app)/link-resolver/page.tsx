@@ -14,6 +14,7 @@ import {
   ResultPanel,
   useAnnounce,
 } from "@/components/ui";
+import { DemoExample } from "@/components/DemoExample";
 import { ResolvedCard } from "@/components/resolver/ResolvedCard";
 import { ResolvedList } from "@/components/resolver/ResolvedList";
 import { parseLinks, useBatchResolver, useSingleResolver } from "@/lib/resolver";
@@ -163,6 +164,13 @@ function LinkResolverContent() {
               />
             )}
           </Field>
+          <DemoExample
+            label="Fill in sample links"
+            onUse={async () => {
+              const { SAMPLE_LINKS } = await import("@/lib/demo/library");
+              setInput(Object.values(SAMPLE_LINKS).join("\n"));
+            }}
+          />
           <ActionBar>
             <Button onClick={() => void handleResolve()} disabled={loading || links.length === 0}>
               {loading ? (

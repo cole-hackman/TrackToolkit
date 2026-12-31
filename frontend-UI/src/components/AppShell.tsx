@@ -15,6 +15,7 @@ import {
   type NavGroup,
   type NavLink,
 } from "@/lib/nav";
+import { DemoBar } from "@/components/DemoBar";
 import { MobileNav } from "@/components/MobileNav";
 import { SidebarAccount } from "@/components/SidebarAccount";
 import { IconButton } from "@/components/ui/IconButton";
@@ -220,6 +221,7 @@ function SidebarNav({ collapsed }: { collapsed: boolean }) {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
+  const { demo } = useAuth();
   // Hover and keyboard focus are tracked separately on purpose. With one flag,
   // moving the mouse off the rail while a link inside it had focus would
   // re-collapse the sidebar and unmount the focused element.
@@ -350,6 +352,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         tabIndex={-1}
         className="flex-1 min-w-0 min-h-0 pt-12 pb-[var(--mobile-nav-h)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] lg:pt-0 focus:outline-none"
       >
+        {demo && <DemoBar />}
         {children}
       </main>
     </div>

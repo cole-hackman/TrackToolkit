@@ -88,7 +88,7 @@ test("no JSON-LD advertises a site search", async ({ request }) => {
   }
 });
 
-for (const path of ["/combine/", "/dashboard/", "/login/", "/extension/connected/"]) {
+for (const path of ["/combine/", "/dashboard/", "/login/", "/demo/", "/extension/connected/"]) {
   test(`${path} carries exactly one robots tag, and it is noindex`, async ({ request }) => {
     const html = await (await request.get(path)).text();
     const robots = metaContent(html, "name", "robots");
