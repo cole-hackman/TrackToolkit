@@ -4,6 +4,7 @@ import { ArrowRight } from "lucide-react";
 import { Panel } from "@/components/ui/Panel";
 import { Breadcrumbs } from "@/components/public/Breadcrumbs";
 import { ConnectButton } from "@/components/public/ConnectButton";
+import { DemoLink } from "@/components/public/DemoLink";
 import { FaqList } from "@/components/public/FaqItems";
 import { HealthCheckExample } from "@/components/public/HealthCheckExample";
 import { PublicShell } from "@/components/public/PublicShell";
@@ -41,9 +42,12 @@ export function ToolPage({ page }: { page: ToolPageData }) {
           {page.answer}
         </p>
         <div className="mt-6 flex flex-col items-start gap-2">
-          <ConnectButton tool={page.href} />
+          <div className="flex flex-wrap gap-3">
+            <ConnectButton tool={page.href} />
+            <DemoLink tool={page.href} />
+          </div>
           <p className="text-sm text-muted-foreground">
-            Free. Opens {page.name} after you sign in with SoundCloud.
+            Free. Opens {page.name} after you sign in with SoundCloud, or on a sample library with no account.
           </p>
         </div>
       </header>

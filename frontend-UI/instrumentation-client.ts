@@ -1,4 +1,5 @@
 import posthog from "./src/lib/analytics"
+import { isDemo } from "./src/lib/demo/mode"
 
 const key = process.env.NEXT_PUBLIC_POSTHOG_KEY
 const host = process.env.NEXT_PUBLIC_POSTHOG_HOST
@@ -16,6 +17,11 @@ if (key && host) {
     mask_all_text: true,
     // localStorage only: the privacy page lists every cookie we set.
     persistence: "localStorage",
+    // Page views and clicks in the demo are real visits, but not real use.
+    before_send: (event) => {
+      if (event && isDemo()) event.properties.demo = true
+      return event
+    },
     debug: process.env.NODE_ENV === "development",
     logs: {
       serviceName: "tracktoolkit-frontend",

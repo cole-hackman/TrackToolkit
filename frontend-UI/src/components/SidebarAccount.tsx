@@ -22,10 +22,11 @@ export function SidebarAccount({
   collapsed: boolean;
   isMobile?: boolean;
 }) {
-  const { user, logout } = useAuth();
+  const { user, logout, demo } = useAuth();
   const { theme, toggleTheme } = useTheme();
 
   const themeLabel = theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
+  const logoutLabel = demo ? "Exit the demo" : "Log out";
   const ThemeIcon = theme === "dark" ? Sun : Moon;
 
   const avatar = (
@@ -47,7 +48,7 @@ export function SidebarAccount({
         <IconButton label={themeLabel} size="sm" onClick={toggleTheme}>
           <ThemeIcon className="w-4 h-4" />
         </IconButton>
-        <IconButton label="Log out" size="sm" onClick={logout}>
+        <IconButton label={logoutLabel} size="sm" onClick={logout}>
           <LogOut className="w-4 h-4" />
         </IconButton>
         <a
@@ -80,7 +81,7 @@ export function SidebarAccount({
           <IconButton label={themeLabel} size="sm" onClick={toggleTheme}>
             <ThemeIcon className="w-4 h-4" />
           </IconButton>
-          <IconButton label="Log out" size="sm" onClick={logout}>
+          <IconButton label={logoutLabel} size="sm" onClick={logout}>
             <LogOut className="w-4 h-4" />
           </IconButton>
         </span>

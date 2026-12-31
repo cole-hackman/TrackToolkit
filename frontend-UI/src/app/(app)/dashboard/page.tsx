@@ -381,7 +381,7 @@ function StatsErrorFallback({ resetErrorBoundary }: { resetErrorBoundary: () => 
 }
 
 export default function DashboardPage() {
-  const { user, isAuthenticated, loading: authLoading } = useAuth();
+  const { user, isAuthenticated, loading: authLoading, demo } = useAuth();
   const router = useRouter();
   const [linkUrl, setLinkUrl] = useState("");
   const [recentTools, setRecentTools] = useState<string[]>([]);
@@ -424,13 +424,13 @@ export default function DashboardPage() {
   // of it. (The name vote that used to sit third in this chain is retired —
   // the name is decided.)
   useEffect(() => {
-    if (authLoading || !isAuthenticated) return;
+    if (authLoading || !isAuthenticated || demo) return;
     if (!isRebrandAcknowledged()) return;
     if (!isWhatsNewDismissed()) {
       setShowWhatsNew(true);
       markWhatsNewShownThisSession();
     }
-  }, [authLoading, isAuthenticated]);
+  }, [authLoading, isAuthenticated, demo]);
 
   const handleCloseWhatsNew = () => {
     dismissWhatsNew();

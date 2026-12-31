@@ -8,6 +8,7 @@ import type { ResolveV2Response, ResolverResource } from "@/lib/resolver";
 import { formatCompactNumber, formatDate, formatDuration, parseTagList } from "@/lib/resolver";
 import { apiFetchJson } from "@/lib/api";
 import { startSoundCloudDownload } from "@/lib/download";
+import { isDemo } from "@/lib/demo/mode";
 
 interface RelatedArtist {
   id: number;
@@ -241,7 +242,7 @@ export function ResolvedCard({
             </div>
           )}
 
-          {resource.permalink_url && (resource.type === "track" || resource.type === "playlist") && (
+          {resource.permalink_url && (resource.type === "track" || resource.type === "playlist") && !isDemo() && (
             <div className="mb-6 rounded-xl overflow-hidden border border-border shadow-sm">
               <iframe
                 title={`SoundCloud player for ${title}`}

@@ -6,6 +6,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { ActionBar, Button, Card, Field, InlineAlert, Input, Panel, Select } from "@/components/ui";
 import { SupportLink } from "@/components/SupportLink";
 import { apiFetchJson, isApiError } from "@/lib/api";
+import { isDemo } from "@/lib/demo/mode";
 import { NAV_LINKS, toolLabelForPath } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 import posthog from "@/lib/analytics";
@@ -256,6 +257,15 @@ export function FeedbackForm() {
           </>,
         );
         announce("Too many reports in a short time.");
+      } else if (isDemo()) {
+        setAlertVariant("warning");
+        setFormAlert(
+          <>
+            The demo doesn&apos;t send feedback, but you can{" "}
+            <SupportLink subject="Track Toolkit feedback">email us</SupportLink>.
+          </>,
+        );
+        announce("The demo doesn't send feedback.");
       } else {
         setAlertVariant("error");
         setFormAlert(

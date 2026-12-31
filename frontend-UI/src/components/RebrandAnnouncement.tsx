@@ -14,14 +14,14 @@ import { acknowledgeRebrand, isRebrandAcknowledged } from "@/lib/rebrand";
  * news too, not silently skip it.
  */
 export function RebrandAnnouncement() {
-  const { isAuthenticated, loading } = useAuth();
+  const { isAuthenticated, loading, demo } = useAuth();
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    if (loading || !isAuthenticated) return;
+    if (loading || !isAuthenticated || demo) return;
     if (isRebrandAcknowledged()) return;
     setOpen(true);
-  }, [isAuthenticated, loading]);
+  }, [isAuthenticated, loading, demo]);
 
   const handleAcknowledge = useCallback(() => {
     acknowledgeRebrand();

@@ -18,6 +18,7 @@ import {
   Select,
   useAnnounce,
 } from "@/components/ui";
+import { DemoExample } from "@/components/DemoExample";
 import { apiFetch, errorMessageFromBody } from "@/lib/api";
 import { invalidatePlaylistCaches } from "@/lib/queries";
 import {
@@ -389,6 +390,14 @@ export default function SetToPlaylistPage() {
               />
             )}
           </Field>
+          <DemoExample
+            label="Fill in a sample tracklist"
+            onUse={async () => {
+              setText((await import("@/lib/demo/library")).SAMPLE_TRACKLIST);
+              if (!titleTouched) setTitle("Sample set");
+              resetResults();
+            }}
+          />
 
           {text.trim() && (
             <p className="text-sm text-muted-foreground">

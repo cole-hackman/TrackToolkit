@@ -8,9 +8,10 @@ import { StructuredData } from "@/components/StructuredData";
 import { LANDING_FAQS } from "@/lib/faq";
 import { NAV_LINKS } from "@/lib/nav";
 import { tracksLabel, usePublicStats, usersLabel } from "@/lib/public-stats";
+import { DemoLink } from "@/components/public/DemoLink";
 import { SiteFooter } from "@/components/public/SiteFooter";
 import { toolPageForHref } from "@/lib/tool-pages";
-import { Button, Card } from "@/components/ui";
+import { Card } from "@/components/ui";
 import { FlickeringGrid } from "@/components/ui/FlickeringGrid";
 import { ShimmerButton } from "@/components/ui/ShimmerButton";
 import { WordRotate } from "@/components/ui/WordRotate";
@@ -206,12 +207,6 @@ const steps = [
 
 export default function Home() {
   const stats = usePublicStats();
-  const scrollToFeatures = () => {
-    const el = document.getElementById("features");
-    if (!el) return;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    el.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
-  };
 
   return (
     <>
@@ -316,15 +311,11 @@ export default function Home() {
               >
                 Connect with SoundCloud
               </ShimmerButton>
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={scrollToFeatures}
-                className="rounded-lg px-6 py-2"
-              >
-                See what it does
-              </Button>
+              <DemoLink className="h-11 text-sm" />
             </div>
+            <p className="mt-3 text-xs text-muted-foreground">
+              The demo needs no account: every tool, on a sample library of songs you know.
+            </p>
           </div>
         </section>
 
@@ -565,6 +556,7 @@ export default function Home() {
               >
                 Connect with SoundCloud
               </ShimmerButton>
+              <DemoLink />
             </div>
           </div>
         </section>

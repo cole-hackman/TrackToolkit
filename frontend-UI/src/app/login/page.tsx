@@ -8,6 +8,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Card, LoadingSpinner, Button } from "@/components/ui";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { SupportLink } from "@/components/SupportLink";
+import { demoHref, leaveDemo } from "@/lib/demo/mode";
 import { loginNextPath } from "@/lib/login-next";
 import { NAV_LINKS } from "@/lib/nav";
 
@@ -22,15 +23,18 @@ function nextPath(): string | null {
 }
 
 export default function LoginPage() {
-  const { isAuthenticated, loading, login, apiUnreachable, retryAuth } = useAuth();
+  const { isAuthenticated, loading, demo, login, apiUnreachable, retryAuth } = useAuth();
   const router = useRouter();
   const [prewarming, setPrewarming] = useState(false);
 
   useEffect(() => {
-    if (!loading && isAuthenticated) {
+    if (demo) {
+      // Coming here from the demo means signing in for real.
+      leaveDemo(window.location.pathname + window.location.search);
+    } else if (!loading && isAuthenticated) {
       router.push(nextPath() ?? "/dashboard");
     }
-  }, [isAuthenticated, loading, router]);
+  }, [isAuthenticated, loading, demo, router]);
 
   // Pre-warm API before redirecting to reduce cold-start hiccups
   const prewarmAndLogin = async () => {
@@ -60,7 +64,7 @@ export default function LoginPage() {
     }
   };
 
-  if (loading) {
+  if (loading || demo) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background">
         <LoadingSpinner size="lg" />
@@ -94,55 +98,66 @@ export default function LoginPage() {
             </p>
           </section>
 
-          <section aria-labelledby="sign-in-heading" className="w-full">
-            {/* A phone gets a plain column: card chrome would cost 48px of the
-                width the button needs. */}
-            <Card className="rounded-none border-0 border-t border-border bg-transparent pt-8 shadow-none sm:rounded-xl sm:border sm:bg-card sm:p-8 sm:shadow-elevation-1">
-              <h2 id="sign-in-heading" className="text-xl font-semibold text-foreground">
-                Connect your account
-              </h2>
-              <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                We&apos;ll open the official SoundCloud approval screen. Your
-                password is never stored by Track Toolkit.
-              </p>
+          <div>
+            <section aria-labelledby="sign-in-heading" className="w-full">
+              {/* A phone gets a plain column: card chrome would cost 48px of the
+                  width the button needs. */}
+              <Card className="rounded-none border-0 border-t border-border bg-transparent pt-8 shadow-none sm:rounded-xl sm:border sm:bg-card sm:p-8 sm:shadow-elevation-1">
+                <h2 id="sign-in-heading" className="text-xl font-semibold text-foreground">
+                  Connect your account
+                </h2>
+                <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                  We&apos;ll open the official SoundCloud approval screen. Your
+                  password is never stored by Track Toolkit.
+                </p>
 
-              {apiUnreachable && (
-                <InlineAlert variant="warning" title="Backend not reachable" className="mt-6">
-                  <p>
-                    Start the backend with <code>npm run dev:server</code> and
-                    ensure <code>.env</code> is set.
-                  </p>
-                  <Button nowrap variant="ghost" className="mt-2 -ml-2 h-9 px-2" onClick={retryAuth}>
-                    Retry connection
-                  </Button>
-                </InlineAlert>
-              )}
-
-              <Button
-                type="button"
-                onClick={prewarmAndLogin}
-                disabled={apiUnreachable || prewarming}
-                className="mt-6 h-14 w-full touch-manipulation rounded-lg px-6 text-base sm:mt-8 sm:h-12"
-              >
-                {prewarming ? (
-                  <span className="inline-flex items-center gap-2">
-                    <LoadingSpinner size="sm" className="text-primary-foreground" />
-                    Warming up…
-                  </span>
-                ) : (
-                  <span className="whitespace-nowrap">Continue with SoundCloud</span>
+                {apiUnreachable && (
+                  <InlineAlert variant="warning" title="Backend not reachable" className="mt-6">
+                    <p>
+                      Start the backend with <code>npm run dev:server</code> and
+                      ensure <code>.env</code> is set.
+                    </p>
+                    <Button nowrap variant="ghost" className="mt-2 -ml-2 h-9 px-2" onClick={retryAuth}>
+                      Retry connection
+                    </Button>
+                  </InlineAlert>
                 )}
-              </Button>
 
-              <p className="mt-3 text-center text-xs leading-5 sm:mt-4 text-muted-foreground">
-                By connecting, you agree to our{" "}
-                <Link href="/privacy" className="font-medium text-primary-text hover:underline">
-                  Privacy Policy
-                </Link>
-                .
-              </p>
-            </Card>
-          </section>
+                <Button
+                  type="button"
+                  onClick={prewarmAndLogin}
+                  disabled={apiUnreachable || prewarming}
+                  className="mt-6 h-14 w-full touch-manipulation rounded-lg px-6 text-base sm:mt-8 sm:h-12"
+                >
+                  {prewarming ? (
+                    <span className="inline-flex items-center gap-2">
+                      <LoadingSpinner size="sm" className="text-primary-foreground" />
+                      Warming up…
+                    </span>
+                  ) : (
+                    <span className="whitespace-nowrap">Continue with SoundCloud</span>
+                  )}
+                </Button>
+
+                <p className="mt-3 text-center text-xs leading-5 sm:mt-4 text-muted-foreground">
+                  By connecting, you agree to our{" "}
+                  <Link href="/privacy" className="font-medium text-primary-text hover:underline">
+                    Privacy Policy
+                  </Link>
+                  .
+                </p>
+              </Card>
+            </section>
+            <p className="mt-4 text-center text-sm text-muted-foreground">
+              Just looking?{" "}
+              <Link
+                href={demoHref(nextPath()?.replace(/\/$/, ""))}
+                className="inline-flex min-h-11 items-center font-medium text-foreground underline underline-offset-2 transition hover:text-primary-text"
+              >
+                Try the demo
+              </Link>
+            </p>
+          </div>
         </div>
       </main>
 

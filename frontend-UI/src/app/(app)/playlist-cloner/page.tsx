@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, FormEvent } from "react";
 import { CopyPlus, ArrowRight, Music, Link as LinkIcon, Loader2, Link2, Heart } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
+import { DemoExample } from "@/components/DemoExample";
 import { apiFetch, errorMessageFromBody } from "@/lib/api";
 import { invalidatePlaylistCaches } from "@/lib/queries";
 import posthog from "@/lib/analytics";
@@ -309,6 +310,10 @@ export default function PlaylistClonerPage() {
                 </div>
               )}
             </Field>
+            <DemoExample
+              label="Fill in a sample playlist"
+              onUse={async () => setUrl((await import("@/lib/demo/library")).SAMPLE_LINKS.playlist)}
+            />
 
             <Field label="Name for the copy (optional)">
               {(field) => (
@@ -379,6 +384,10 @@ export default function PlaylistClonerPage() {
                   </div>
                 )}
               </Field>
+              <DemoExample
+                label="Fill in a sample profile"
+                onUse={async () => setLikesUrl((await import("@/lib/demo/library")).SAMPLE_LINKS.profile)}
+              />
 
               <Field label="Name for the likes playlist (optional)">
                 {(field) => (

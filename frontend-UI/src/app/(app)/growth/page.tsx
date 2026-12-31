@@ -45,6 +45,7 @@ import {
 } from "@/components/ui";
 import { ProgressiveBlur } from "@/components/ui/ProgressiveBlur";
 import { apiFetch } from "@/lib/api";
+import { isDemo } from "@/lib/demo/mode";
 import { downloadCsv } from "@/lib/csv";
 import { useListSearch } from "@/lib/list-search";
 import {
@@ -527,7 +528,8 @@ export default function GrowthPage() {
 
   const acknowledgeRiskAndEngage = () => {
     try {
-      localStorage.setItem(RISK_ACK_KEY, "true");
+      // Reading it in the demo does not count for a real account.
+      if (!isDemo()) localStorage.setItem(RISK_ACK_KEY, "true");
     } catch {
       /* ignore */
     }

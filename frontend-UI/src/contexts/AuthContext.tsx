@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import posthog from "@/lib/analytics";
 import { registerSessionExpiredHandler } from "@/lib/api";
+import { DEMO_USERNAME, endDemo, isDemo, leaveDemo } from "@/lib/demo/mode";
 
 interface User {
   id: string;
@@ -27,8 +28,11 @@ const stringList = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
 
 interface AuthContextType {
+  /** Also true in the demo, so that every page renders; see `demo`. */
   isAuthenticated: boolean;
   user: User | null;
+  /** The demo (`lib/demo/`): a sample library, no session, no account. */
+  demo: boolean;
   /**
    * Start SoundCloud sign-in. `redirectPath` is where to land afterwards
    * (the server re-checks it with `safePostLoginPath`); without one the
@@ -50,6 +54,7 @@ const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "";
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [user, setUser] = useState<User | null>(null);
+  const [demo, setDemo] = useState(false);
   const [loading, setLoading] = useState(true);
   const [apiUnreachable, setApiUnreachable] = useState(false);
   const identifiedUserId = useRef<string | null>(null);
@@ -75,8 +80,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     checkAuthStatus();
   }, []);
 
+  // The Back button can restore a page from before the demo started or ended.
+  useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted && isDemo() !== demo) window.location.reload();
+    };
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, [demo]);
+
   const checkAuthStatus = async () => {
     setApiUnreachable(false);
+    if (isDemo()) {
+      // No request and no analytics identity: whoever is signed in elsewhere
+      // in this browser is not who is using the demo.
+      setUser({ id: "demo", username: DEMO_USERNAME, avatar_url: "", display_name: "Demo library" });
+      setDemo(true);
+      setIsAuthenticated(true);
+      setLoading(false);
+      return;
+    }
     try {
       const response = await fetch(`${API_BASE}/api/auth/me`, {
         credentials: "include",
@@ -140,12 +163,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const login = (redirectPath?: string) => {
+    endDemo();
     // Redirect to server login endpoint
     const query = redirectPath ? `?redirect_path=${encodeURIComponent(redirectPath)}` : "";
     window.location.href = `${API_BASE}/api/auth/login${query}`;
   };
 
   const logout = async () => {
+    if (demo) return leaveDemo("/");
     try {
       await fetch(`${API_BASE}/api/auth/logout`, {
         method: "POST",
@@ -165,7 +190,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ isAuthenticated, user, login, logout, loading, apiUnreachable, retryAuth }}
+      value={{ isAuthenticated, user, demo, login, logout, loading, apiUnreachable, retryAuth }}
     >
       {children}
     </AuthContext.Provider>

@@ -7,6 +7,7 @@ import { AppShell } from "@/components/AppShell";
 import { GateUsageReporter } from "@/components/GateUsageReporter";
 import { RebrandAnnouncement } from "@/components/RebrandAnnouncement";
 import { apiFetch } from "@/lib/api";
+import { isDemo } from "@/lib/demo/mode";
 import { markNavigated } from "@/lib/navigation-state";
 
 const TOOL_SLUGS: Record<string, string> = {
@@ -85,6 +86,8 @@ export function AppGroupLayout({
     // because a future route without a header would silently lose the focus
     // move again.
     markNavigated(pathname);
+    // The demo leaves no trace in what this browser keeps for a real account.
+    if (isDemo()) return;
     updateRecentTools(pathname);
     logFeatureOpen(pathname);
   }, [pathname]);
