@@ -210,6 +210,8 @@ test("the sample links work, and a real link is turned away with a reason", asyn
 test("the sample tracklist matches on its own, apart from the two lines that cannot", async () => {
   const { entries } = parseSetlist(SAMPLE_TRACKLIST);
   expect(entries).toHaveLength(12);
+  // The parser reads capitals at the end of a line as a label and drops them.
+  expect(entries.map((entry) => entry.label)).toEqual(SAMPLE_TRACKLIST.split("\n").map((line) => line.replace(/^\d+\. /, "")));
   const lines = entries.filter((entry) => entry.kind === "track");
   const { results } = await post("/api/setlists/match", { entries: lines.map((entry) => ({ position: entry.position, query: searchQuery(entry) })) });
   const missed = lines.filter((entry, i) => !rankCandidates(entry, results[i].candidates).pick).map((entry) => entry.label);
@@ -240,6 +242,21 @@ test("a growth batch follows one account at a time and can be undone", async () 
   expect(await post("/api/growth/reverse", { filter: { sessionId: sessions[0].sessionId } })).toEqual({ reversed: 4, failed: 0 });
   expect((await get("/api/followings")).total).toBe(before);
   expect((await get("/api/growth/analytics")).perSeed.length).toBeGreaterThan(0);
+});
+
+test("a growth batch keeps going after its page is left", async () => {
+  const seeds = (await get("/api/followings")).collection.slice(0, 2).map((person: Json) => person.id);
+  const before = (await get("/api/followings")).total;
+  const { suggestions } = await post("/api/growth/discover", { inspirationUserIds: seeds, strategy: "both" });
+  const targets = suggestions.slice(0, 3).map((s: Json) => ({ userId: s.user.id, likeTrackId: null }));
+  const now = Date.now;
+  try {
+    await post("/api/growth/engage", { targets, likeTracks: false, sessionLabel: "Try", inspirationIds: seeds.join(",") });
+    Date.now = () => now() + 60_000;
+    expect((await get("/api/followings")).total).toBe(before + 3);
+  } finally {
+    Date.now = now;
+  }
 });
 
 test("changes last until the demo ends, and then nothing is left", async () => {

@@ -1,5 +1,5 @@
 import { genreLabel } from "@/lib/genres";
-import { growthRoutes, type GrowthState, startingGrowth } from "@/lib/demo/growth";
+import { type GrowthState, advanceGrowth, growthRoutes, startingGrowth } from "@/lib/demo/growth";
 import {
   DEMO_USER,
   type DemoPerson,
@@ -720,6 +720,7 @@ function answer(method: string, url: URL, body: Record<string, unknown>): Reply 
     if (!match) continue;
     const params = Object.fromEntries(route.names.map((name, i) => [name, decodeURIComponent(match[i + 1])]));
     const state = loadState();
+    advanceGrowth(state);
     const reply = route.handle({ state, params, query: url.searchParams, body });
     if (!reply) break;
     if (reply.status < 400) saveState(state);

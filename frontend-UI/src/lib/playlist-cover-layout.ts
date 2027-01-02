@@ -10,13 +10,17 @@ export type CoverLayout =
   | { kind: "grid"; tiles: [string, string, string, string] }
   | { kind: "single"; src: string };
 
+/** SoundCloud's artwork, or the demo's, which is drawn in code. */
+const isArtwork = (tile: unknown) =>
+  typeof tile === "string" && (tile.startsWith("https://") || tile.startsWith("data:image/"));
+
 /**
  * Four tiles make a 2x2 grid. With one to three, a grid would have holes, so
  * the first track's artwork fills the cover, which is what SoundCloud shows.
  * None means the caller keeps its placeholder.
  */
 export function coverLayout(tiles: readonly string[] | null | undefined): CoverLayout | null {
-  const usable = (tiles ?? []).filter((t) => typeof t === "string" && t.startsWith("https://"));
+  const usable = (tiles ?? []).filter(isArtwork);
   if (usable.length >= 4) {
     return { kind: "grid", tiles: [usable[0], usable[1], usable[2], usable[3]] };
   }

@@ -433,7 +433,7 @@ export const SAMPLE_LINKS = {
 
 /** A made-up set, for Set → Playlist: songs above, one ID and one not in the demo. */
 export const SAMPLE_TRACKLIST = `01. Prospa & RAHH - This Rhythm
-02. PAWSA - TOO COOL TO BE CARELESS
+02. Cloonee & Chris Lorenzo - Don't You Want Me
 03. Chris Lake & Ragie Ban - Toxic
 04. Mau P - Like I Like It
 05. ID - ID
