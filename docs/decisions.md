@@ -2,12 +2,31 @@
 
 Settled choices agents must not undo. Moved word for word from the Decisions section of docs/internal/STATE.md (64 entries on 2026-11-12; the three newest sections on 2026-12-22). Equally binding as if they were still in the state file. New decisions go at the top.
 
+### From the 2027-01-01 demo usage session
+Cole asked to track the demo and who logs in after it, on the admin page, and
+reviews the choices in the pull request.
+- **Counted in our own table (`demo_visitors`), not PostHog.** PostHog is
+  still off and the console cannot read it. The `demo_*` PostHog events stay.
+- **One row per browser, under a random id kept in localStorage.** No account,
+  name, address or user agent, so the row is not in the export and does not
+  leave with an account. A login stamps when, and whether the account was new.
+- **A login counts if the account's `lastLoginAt` is after the demo's first
+  opening**, however much later, in the same browser. This reads the column
+  and changes no sign-in code.
+- **Left out:** anyone already signed in when they opened the demo, and an
+  admin's browser once they log in.
+- **"Ran a tool" is its own button answering** (a write, a search, an audit, a
+  check, a file), not a page loading (`isRun` in `lib/demo/backend.ts`).
+- **Visitors who never open the demo are not counted**, so the page compares
+  by how far people got, and shows the share of new accounts that tried it.
+- **Demo rows are kept** (nothing in them identifies anyone); no retention step.
+
 ### From the 2026-12-31 demo session
 Cole asked for the demo and left the choices to be logged; he reviews them in
 the pull request.
 - **`/demo/` runs the real app on a sample library, in the browser only.**
   With the demo on, `apiFetch` is answered by `frontend-UI/src/lib/demo/` and
-  sends nothing. A path it does not know is refused, never forwarded, so a
+  sends nothing (since 2027-01-01 the demo reports its own use: see above). A path it does not know is refused, never forwarded, so a
   page that calls a new route needs an answer in `lib/demo/backend.ts`
   (`e2e/demo.unit.spec.ts` lists any that are missing).
 - **It opens from the home hero (in place of "See what it does"), the home

@@ -12,6 +12,7 @@ import type {
   CatalogPlaylistsResponse,
   CatalogSummary,
   CatalogTracksResponse,
+  DemoUsage,
   DownloadEventsResponse,
   DownloadsEventFilter,
   DownloadsSummary,
@@ -89,6 +90,7 @@ export const adminKeys = {
     ["admin", "downloads", "tracks", period, filter] as const,
   downloadsEvents: (period: Period, filter: DownloadsEventFilter) =>
     ["admin", "downloads", "events", period, filter] as const,
+  demo: (period: Period) => ["admin", "demo", period] as const,
   flags: () => ["admin", "experiments", "flags"] as const,
   experimentReadout: (key: string) => ["admin", "experiments", "readout", key] as const,
   betaSurvey: () => ["admin", "feedback", "summary"] as const,
@@ -406,6 +408,15 @@ export function useDownloadsSummary(period: Period, enabled: boolean) {
   return useQuery({
     queryKey: adminKeys.downloadsSummary(period),
     queryFn: () => adminGet<DownloadsSummary>(`/api/admin/downloads/summary?period=${period}`),
+    enabled,
+    ...live,
+  });
+}
+
+export function useDemoUsage(period: Period, enabled: boolean) {
+  return useQuery({
+    queryKey: adminKeys.demo(period),
+    queryFn: () => adminGet<DemoUsage>(`/api/admin/demo/summary?period=${period}`),
     enabled,
     ...live,
   });

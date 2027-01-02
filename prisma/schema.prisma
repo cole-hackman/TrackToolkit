@@ -172,6 +172,29 @@ model ExperimentExposure {
   @@map("experiment_exposures")
 }
 
+/// One browser that opened the demo (`/demo/`), written by
+/// server/lib/demo-usage.js. `id` is a random UUID the browser made for this
+/// and nothing else. Not keyed to a user, on purpose: a login after the demo
+/// stamps `loggedInAt` and `newAccount` but never which account it was, so
+/// there is nothing here to export or to delete with an account.
+model DemoVisitor {
+  id            String    @id
+  firstOpenedAt DateTime  @default(now())
+  /// Times the demo was started; reloads and page changes do not add one.
+  opens         Int       @default(0)
+  /// Already had a session when they first opened it, so cannot convert.
+  signedIn      Boolean   @default(false)
+  /// Tool slugs from DEMO_TOOLS, each at most once.
+  toolsOpened   String[]  @default([])
+  toolsRun      String[]  @default([])
+  connectAt     DateTime?
+  loggedInAt    DateTime?
+  newAccount    Boolean   @default(false)
+
+  @@index([firstOpenedAt])
+  @@map("demo_visitors")
+}
+
 model BetaSignup {
   id               String   @id @default(cuid())
   userId           String

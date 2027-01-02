@@ -27,6 +27,7 @@ import {
 } from "@/lib/demo/library";
 import { DEMO_STATE_KEY } from "@/lib/demo/mode";
 import { type Reply, type Route, idList, isBlocked, num, ok, refuse, str } from "@/lib/demo/routes";
+import { demoTool, recordDemoTool } from "@/lib/demo/usage";
 
 /**
  * The API of the demo, in the browser.
@@ -35,7 +36,8 @@ import { type Reply, type Route, idList, isBlocked, num, ok, refuse, str } from 
  * the shape the Express route of the same path does, from a small copy of a
  * library that lives in sessionStorage. Nothing in this file calls `fetch`,
  * and a path it does not know is refused, so a new page that forgets about
- * the demo shows an error instead of reaching the real API.
+ * the demo shows an error instead of reaching the real API. That a tool was
+ * run, and which, is counted by `lib/demo/usage.ts`; the request is not.
  */
 
 export interface DemoState extends GrowthState {
@@ -728,6 +730,16 @@ function answer(method: string, url: URL, body: Record<string, unknown>): Reply 
   return refuse(404, "This isn't part of the demo. Connect with SoundCloud to use it.");
 }
 
+/** Reads a visitor asked for with the tool's own button. Other reads are a page loading. */
+const RUN_READS = ["/api/library/audit", "/api/playlists/search-tracks", "/api/tracks/search"];
+
+/** Whether an answered request means the tool on screen was run, not just opened. */
+function isRun(method: string, pathname: string): boolean {
+  if (method !== "GET") return pathname !== "/api/events";
+  // Health Check reads the chosen playlist to check it; other tools read one to list it.
+  return RUN_READS.includes(pathname) || (/^\/api\/playlists\/\d+$/.test(pathname) && demoTool() === "playlist-health-check");
+}
+
 const wait = (ms: number, signal?: AbortSignal | null) =>
   new Promise<void>((resolve, reject) => {
     if (signal?.aborted) return reject(signal.reason);
@@ -744,7 +756,9 @@ export async function demoFetch(path: string, init?: RequestInit): Promise<Respo
   await wait(method === "GET" ? READ_DELAY_MS : WRITE_DELAY_MS, init?.signal);
   let body: Record<string, unknown> = {};
   if (typeof init?.body === "string") body = JSON.parse(init.body) ?? {};
-  const reply = answer(method, new URL(path, "https://demo.invalid"), body);
+  const url = new URL(path, "https://demo.invalid");
+  const reply = answer(method, url, body);
+  if (reply.status < 400 && isRun(method, url.pathname)) recordDemoTool("tool-run");
   return new Response(reply.status === 204 ? null : json(reply.body), {
     status: reply.status,
     headers: { "Content-Type": "application/json" },

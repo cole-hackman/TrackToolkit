@@ -15,6 +15,7 @@ import { POLL_MS } from "./queries";
 import { DEFAULT_OPS_FILTER, PERIODS, VIEWS, type OperationsFilter, type Period, type View } from "./types";
 import { ArchiveView } from "./views/ArchiveView";
 import { CatalogView } from "./views/catalog/CatalogView";
+import { DemoView } from "./views/DemoView";
 import { DownloadsView } from "./views/DownloadsView";
 import { ExperimentsView } from "./views/ExperimentsView";
 import { FeedbackView } from "./views/FeedbackView";
@@ -270,6 +271,7 @@ export function AdminConsole() {
           {view === "performance" && <PerformanceView period={period} enabled={enabled} onInspectAction={inspectAction} />}
           {view === "catalog" && <CatalogView period={period} enabled={enabled} />}
           {view === "downloads" && <DownloadsView period={period} enabled={enabled} />}
+          {view === "demo" && <DemoView period={period} enabled={enabled} />}
           {/* No period: an experiment is read over its own cohort and window. */}
           {view === "experiments" && <ExperimentsView enabled={enabled} />}
           {/* The inbox takes no period: it is a queue, not a time series. */}

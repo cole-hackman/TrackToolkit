@@ -1,4 +1,5 @@
 import { csvEscape } from "./csv";
+import { recordDemoTool } from "./demo/usage";
 
 export interface ExportUser {
   username?: string;
@@ -160,6 +161,7 @@ export function downloadFile(content: string, filename: string, mime: string): v
   a.download = filename;
   a.click();
   URL.revokeObjectURL(href);
+  recordDemoTool("tool-run");
 }
 
 export function getFollowingDisplayName(user: ExportFollowing): string {

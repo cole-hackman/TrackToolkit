@@ -17,6 +17,7 @@ import { heavyOperationRateLimiter } from '../middleware/rateLimiter.js';
 import { enrichTrackIds } from '../lib/enrichment.js';
 import { describeFlags } from '../lib/flags.js';
 import { experimentReadout, rolloutGate, serializeFlagConfig } from '../lib/experiments.js';
+import { readDemoUsage, summarizeDemoUsage } from '../lib/demo-usage.js';
 import {
   artistRollupPage,
   cachedCatalogRead,
@@ -1775,6 +1776,34 @@ router.get('/downloads/events', authenticateUser, adminAuth, async (req, res) =>
   } catch (err) {
     logger.error('[admin/downloads/events] Error:', safeError(err));
     res.status(500).json({ error: 'Failed to fetch download events' });
+  }
+});
+
+// ─── Demo usage ──────────────────────────────────────────────────────────────
+
+/**
+ * GET /api/admin/demo/summary?period=
+ *
+ * The Demo tab. `period` picks the people who first opened the demo in it,
+ * and a login counts for the day its person first opened the demo, however
+ * much later it came. What each number means is in lib/demo-usage.js.
+ */
+router.get('/demo/summary', authenticateUser, adminAuth, async (req, res) => {
+  try {
+    const period = validPeriod(req.query.period);
+    const cutoff = periodToCutoff(period);
+    const rows = await readDemoUsage(cutoff);
+    res.json({
+      period,
+      ...summarizeDemoUsage(rows),
+      daily: fillDays(periodDayCount(period, cutoff, rows.days), [rows.days], (day) => ({
+        people: day?.people ?? 0,
+        loggedIn: day?.logged_in ?? 0,
+      })),
+    });
+  } catch (err) {
+    logger.error('[admin/demo/summary] Error:', safeError(err));
+    res.status(500).json({ error: 'Failed to fetch demo usage' });
   }
 });
 

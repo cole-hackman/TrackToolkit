@@ -1,5 +1,6 @@
 import { apiFetch } from "@/lib/api";
 import { demoNotice, isDemo } from "@/lib/demo/mode";
+import { recordDemoTool } from "@/lib/demo/usage";
 
 export type SoundCloudDownloadResult = { ok: true } | { ok: false; error: string };
 
@@ -19,6 +20,7 @@ const FALLBACK_ERROR =
  */
 export async function startSoundCloudDownload(downloadUrl: string): Promise<SoundCloudDownloadResult> {
   if (isDemo()) {
+    recordDemoTool("tool-run");
     demoNotice("No file here: the demo never hands out music. In your own library, this saves the artist's file.");
     return { ok: true };
   }

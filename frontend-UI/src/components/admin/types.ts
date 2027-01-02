@@ -390,6 +390,7 @@ export type View =
   | "performance"
   | "catalog"
   | "downloads"
+  | "demo"
   | "experiments"
   | "feedback"
   | "archive";
@@ -400,6 +401,7 @@ export const VIEWS: ReadonlyArray<{ id: View; label: string; hint: string }> = [
   { id: "performance", label: "Performance", hint: "Latency by action, p95 first" },
   { id: "catalog", label: "Catalog", hint: "The harvested track catalog" },
   { id: "downloads", label: "Downloads", hint: "Which tracks are downloaded, by whom, and how" },
+  { id: "demo", label: "Demo", hint: "Who tries the demo, how far they get, and who logs in after" },
   { id: "experiments", label: "Experiments", hint: "Flags, staged rollouts and experiment readouts" },
   { id: "feedback", label: "Feedback", hint: "The live in-app feedback inbox" },
   { id: "archive", label: "Archive", hint: "Closed votes and retired surveys" },
@@ -510,6 +512,38 @@ export interface DownloadsEventFilter {
 }
 
 export const DEFAULT_DOWNLOADS_EVENT_FILTER: DownloadsEventFilter = { channel: "", userId: "", page: 1 };
+
+/* ── Demo usage ──────────────────────────────────────────────────────── */
+
+/** A count of people, and its share of everyone who opened the demo (0 to 1). */
+export interface DemoStep {
+  count: number;
+  share: number | null;
+}
+
+/** How far someone got: only the dashboard, opened a tool, or ran one. */
+export type DemoStage = "looked" | "opened" | "ran";
+
+/** What each field counts is in server/lib/demo-usage.js. */
+export interface DemoUsage {
+  period: Period;
+  /** The first demo visit ever recorded; null before there is one. */
+  since: string | null;
+  people: number;
+  opens: number;
+  /** Already had a session. Not in `people` or any share. */
+  signedIn: number;
+  openedTool: DemoStep;
+  ranTool: DemoStep;
+  connected: DemoStep;
+  loggedIn: DemoStep;
+  left: DemoStep;
+  newAccounts: number;
+  stages: Array<{ stage: DemoStage; people: number; loggedIn: number; share: number | null }>;
+  tools: Array<{ tool: string; opened: number; ran: number; loggedIn: number; share: number | null }>;
+  accounts: { total: number; fromDemo: number; share: number | null };
+  daily: Array<{ date: string; people: number; loggedIn: number }>;
+}
 
 /* ── Flags and experiments ───────────────────────────────────────────── */
 

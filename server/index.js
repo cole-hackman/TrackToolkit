@@ -99,6 +99,7 @@ import adminRoutes from './routes/admin.js';
 import feedbackRoutes from './routes/feedback.js';
 import statsRoutes from './routes/stats.js';
 import experimentRoutes from './routes/experiments.js';
+import demoRoutes from './routes/demo.js';
 import { logFlagConfig } from './lib/flags.js';
 
 // Stricter OAuth rate limiting only where brute-force matters (/login + /callback).
@@ -119,6 +120,7 @@ app.use('/api/auth', authRoutes);
 // routers so nothing they register can shadow it.
 app.use('/api/stats', statsRoutes);
 app.use('/api/experiments', experimentRoutes);
+app.use('/api/demo', demoRoutes);
 app.use('/api', apiRoutes);
 app.use('/api', growthRoutes);
 app.use('/api/admin', adminRoutes);

@@ -24,6 +24,8 @@ paths:
 - `/feedback/*` (retired beta survey, `BetaSignup`; its response list is
   reachable by URL only) and `/feedback-items*` (the live form) are different
   tables. Do not tidy one into the other.
+- `/demo/summary` reads `demo_visitors` (`server/lib/demo-usage.js`). It never
+  joins the operation log: a demo run is not a use, and a row has no account.
 - The feedback `PATCH` writes `status` and `adminNote` only and refuses an
   empty patch (`updatedAt` would move and the row look freshly triaged).
 - The console's writes are Re-resolve (≤200 ids) and feedback triage. Flags
@@ -31,7 +33,7 @@ paths:
 - `frame-src https://w.soundcloud.com` is allowed on the `/admin` and
   `/sort-likes` documents only (`server/middleware/security.js`,
   `tests/routes/csp-admin-frame.test.js`).
-- The console is eight hash-routed views (`components/admin/types.ts`); live
+- The console is nine hash-routed views (`components/admin/types.ts`); live
   views poll every 30 s and keep stale data on screen, never a skeleton
   flash. Feedback and Experiments take no period.
 

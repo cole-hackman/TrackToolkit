@@ -31,7 +31,7 @@ const PAGE_DATES: Record<string, { lastmod: string; fingerprint: string }> = {
   "/": { lastmod: "2026-12-31", fingerprint: "b399d274d05c6d55" },
   "/about/": { lastmod: "2026-12-25", fingerprint: "78d1402aa118e774" },
   "/faq/": { lastmod: "2026-12-22", fingerprint: "fd43991861bcc3b6" },
-  "/privacy/": { lastmod: "2026-12-22", fingerprint: "65fa74561ef39ebc" },
+  "/privacy/": { lastmod: "2027-01-01", fingerprint: "4a251988b569cd7d" },
   "/terms/": { lastmod: "2026-09-23", fingerprint: "0950162287a8a89a" },
   "/accessibility/": { lastmod: "2026-12-25", fingerprint: "9e864c47e3c6f6c5" },
   "/tools/": { lastmod: "2026-12-25", fingerprint: "af0d22fae17c0b28" },

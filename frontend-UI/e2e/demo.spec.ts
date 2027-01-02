@@ -4,8 +4,9 @@ import { expect, test, type Page } from "@playwright/test";
 /**
  * The demo (`/demo/`) in a browser: the ways in and out, and every tool on
  * the sample library. No API is mocked here. The static server has none, and
- * the demo must not ask for one: any `/api/` request fails the test. What the
- * sample API answers is covered by demo.unit.spec.ts.
+ * the demo must not ask for one: any `/api/` request fails the test, apart
+ * from the demo's own counts (`lib/demo/usage.ts`), which are kept in
+ * `reported`. What the sample API answers is covered by demo.unit.spec.ts.
  */
 
 const TOOLS = [
@@ -16,12 +17,17 @@ const TOOLS = [
 ];
 
 let apiRequests: string[] = [];
+let reported: Array<Record<string, string>> = [];
 
 test.beforeEach(async ({ page }) => {
   apiRequests = [];
+  reported = [];
   page.on("request", (request) => {
-    if (new URL(request.url()).pathname.startsWith("/api/")) apiRequests.push(request.url());
+    const { pathname } = new URL(request.url());
+    if (pathname === "/api/demo/activity") reported.push(request.postDataJSON());
+    else if (pathname.startsWith("/api/")) apiRequests.push(request.url());
   });
+  await page.route("**/api/demo/*", (route) => route.fulfill({ status: 204 }));
 });
 
 const bar = (page: Page) => page.getByRole("region", { name: "Demo" });
@@ -69,6 +75,40 @@ test("Connect leaves the demo for the login page, with the tool to come back to"
   await bar(page).getByRole("button", { name: "Connect with SoundCloud" }).click();
   await expect(page).toHaveURL(/\/login\/\?next=%2Fcombine%2F$/);
   await expect(page.getByRole("button", { name: "Continue with SoundCloud" })).toBeVisible();
+});
+
+test("the demo reports its start, the tools and Connect, under one id", async ({ page }) => {
+  await openDemo(page, "/downloads/");
+  await page.getByText("Peak Time Tech House").first().click();
+  await page.getByRole("button", { name: /\(free download\)$/ }).first().click();
+  await expect.poll(() => reported.map(({ event, tool }) => [event, tool].filter(Boolean).join(" ")).sort()).toEqual([
+    "open",
+    "tool-open downloads",
+    "tool-run downloads",
+  ]);
+  await page.reload();
+  await expect(bar(page)).toBeVisible();
+  await page.route("**/api/auth/me", (route) => route.fulfill({ status: 401, contentType: "application/json", body: "{}" }));
+  await bar(page).getByRole("button", { name: "Connect with SoundCloud" }).click();
+  await expect.poll(() => reported.at(-1)?.event).toBe("connect");
+  expect(reported.filter(({ event }) => event === "open")).toHaveLength(1);
+  expect(new Set(reported.map(({ visitor }) => visitor)).size).toBe(1);
+});
+
+test("a login after the demo is reported once, and the id is dropped", async ({ page }) => {
+  await openDemo(page);
+  await expect.poll(() => reported.length).toBeGreaterThan(0);
+  const logins: unknown[] = [];
+  await page.route("**/api/demo/login", (route) => {
+    logins.push(route.request().postDataJSON());
+    return route.fulfill({ status: 204 });
+  });
+  await page.route("**/api/auth/me", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ userId: "u1", username: "testuser" }) }),
+  );
+  await bar(page).getByRole("button", { name: "Exit the demo" }).click();
+  await expect.poll(() => logins).toEqual([{ visitor: reported[0].visitor }]);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("track-toolkit-demo-visitor"))).toBeNull();
 });
 
 test("a sample download says there is no file, and opens nothing", async ({ page, context }) => {

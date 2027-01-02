@@ -228,6 +228,15 @@ export function filterNavLinks(query: string, isAdmin?: boolean): NavLink[] {
 }
 
 /**
+ * The slug the demo counts a tool under: "export" for `/export/likes/`. Null
+ * for a page that is not a tool, and for the dashboard, where everyone lands.
+ */
+export function toolSlugForPath(pathname: string): string | null {
+  const slug = pathname.split("/")[1];
+  return slug !== "dashboard" && NAV_LINKS.some((link) => link.href === `/${slug}`) ? slug : null;
+}
+
+/**
  * The human name for a pathname, or `null` when it is not one of our tools.
  *
  * Longest match wins, so `/export/likes` resolves to "Export" via its parent
