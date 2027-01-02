@@ -4,7 +4,7 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 import { toolLabelForPath } from "@/lib/nav";
 import { TrendChart } from "../charts";
-import { fmtAbsolute, fmtInt, periodLong } from "../format";
+import { fmtInt, periodLong } from "../format";
 import { BarList, Empty, ErrorNotice, Mini, Panel, RowSkeleton, Segmented, Stat, TableShell, tdClass, thClass } from "../primitives";
 import { useDemoUsage } from "../queries";
 import type { DemoStage, Period } from "../types";
@@ -25,7 +25,7 @@ const METRICS = [
 
 const STAGE_LABEL: Record<DemoStage, string> = {
   looked: "Dashboard only",
-  opened: "Opened a tool",
+  opened: "Opened a tool only",
   ran: "Ran a tool",
 };
 
@@ -33,6 +33,8 @@ const STAGE_LABEL: Record<DemoStage, string> = {
 function fmtShare(value: number | null | undefined): string {
   return value == null ? "—" : `${(value * 100).toFixed(1)}%`;
 }
+
+const fmtDay = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
 interface Props {
   period: Period;
@@ -202,7 +204,7 @@ export function DemoView({ period, enabled }: Props) {
                 <Mini label="of new accounts tried the demo first" value={fmtShare(demo.accounts.share)} tone="ok" />
                 <p className="mt-2 text-[12px] leading-snug text-muted-foreground">
                   {fmtInt(demo.accounts.fromDemo)} of {fmtInt(demo.accounts.total)} accounts created, {periodLong(period)}
-                  {demo.since ? `, counting from ${fmtAbsolute(demo.since)}` : ""}.
+                  {demo.since ? `, counting from ${fmtDay(demo.since)}` : ""}.
                 </p>
               </div>
             </>
