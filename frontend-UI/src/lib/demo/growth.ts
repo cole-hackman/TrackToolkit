@@ -78,8 +78,11 @@ function limits(state: GrowthState) {
   return { dailyCap: DAILY_CAP, used24h, remaining: Math.max(0, DAILY_CAP - used24h), cooldownRemainingMs: 0 };
 }
 
-/** Records the follows whose turn has come since the batch started. */
-function advance(state: State): Job | null {
+/**
+ * Records the follows whose turn has come since the batch started. Every demo
+ * request calls it, so a batch keeps going after its page is left.
+ */
+export function advanceGrowth(state: State): Job | null {
   const { job } = state;
   if (job?.status !== "running") return job;
   const due = Math.min(job.targets.length, Math.floor((Date.now() - job.startedAt) / FOLLOW_EVERY_MS));
@@ -105,7 +108,7 @@ function advance(state: State): Job | null {
 }
 
 function jobReply(state: State) {
-  const job = advance(state);
+  const { job } = state;
   if (!job) return null;
   return {
     sessionId: job.sessionId,
@@ -204,10 +207,7 @@ function discover(state: State, seeds: number[], genre: string): Reply {
 }
 
 export const growthRoutes: Route<State>[] = [
-  ["GET", "/api/growth/limits", ({ state }) => {
-    advance(state);
-    return ok(limits(state));
-  }],
+  ["GET", "/api/growth/limits", ({ state }) => ok(limits(state))],
   ["GET", "/api/growth/stats", ({ state }) => {
     const all = follows(state);
     const checked = all.filter((action) => action.followedBack !== null);
@@ -220,13 +220,10 @@ export const growthRoutes: Route<State>[] = [
       uncheckedFollows: all.length - checked.length,
     });
   }],
-  ["GET", "/api/growth/history", ({ state }) => {
-    advance(state);
-    return ok({
-      actions: state.actions.map((action) => actionReply(state, action)),
-      sessions: state.sessions.map((session) => sessionReply(state, session)),
-    });
-  }],
+  ["GET", "/api/growth/history", ({ state }) => ok({
+    actions: state.actions.map((action) => actionReply(state, action)),
+    sessions: state.sessions.map((session) => sessionReply(state, session)),
+  })],
   ["GET", "/api/growth/analytics", ({ state }) => {
     const seeds = new Map<number, { follows: number; followedBack: number; checked: number }>();
     const curve = ["0-3 days", "4-7 days", "8-14 days", "15+ days"].map((bucket) => ({ bucket, followedBack: 0, notFollowedBack: 0 }));
@@ -257,7 +254,7 @@ export const growthRoutes: Route<State>[] = [
   }],
   ["POST", "/api/growth/discover", ({ state, body }) => discover(state, idList(body.inspirationUserIds), str(body.genre))],
   ["POST", "/api/growth/engage", ({ state, body }) => {
-    if (advance(state)?.status === "running") return refuse(409, "An engagement batch is already running.");
+    if (state.job?.status === "running") return refuse(409, "An engagement batch is already running.");
     const targets = (Array.isArray(body.targets) ? (body.targets as Array<Record<string, unknown>>) : []).map((target) => ({
       userId: num(target.userId),
       likeTrackId: num(target.likeTrackId) || null,
@@ -277,7 +274,7 @@ export const growthRoutes: Route<State>[] = [
   }],
   ["GET", "/api/growth/engage/status", ({ state }) => ok({ job: jobReply(state) })],
   ["POST", "/api/growth/engage/cancel", ({ state }) => {
-    const job = advance(state);
+    const { job } = state;
     const cancelled = job?.status === "running";
     if (job && cancelled) job.status = "cancelled";
     return ok({ cancelled });

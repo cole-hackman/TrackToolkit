@@ -8,6 +8,7 @@ import posthog from "@/lib/analytics";
 import { DEMO_NOTICE_EVENT, claimDemoStart, leaveDemo, resetDemo, stopDemoLink } from "@/lib/demo/mode";
 import { loginNextPath } from "@/lib/login-next";
 import { NAV_LINKS } from "@/lib/nav";
+import { cn } from "@/lib/utils";
 
 /**
  * The strip over every page of the demo: says what this is, and holds the way
@@ -61,7 +62,8 @@ export function DemoBar() {
   return (
     <section
       aria-label="Demo"
-      className="sticky top-12 z-30 border-b border-border bg-card lg:static"
+      // On desktop the bar scrolls away, unless it has something to say.
+      className={cn("sticky top-12 z-30 border-b border-border bg-card", notice ? "lg:top-0" : "lg:static")}
     >
       <div className="flex items-center gap-2 px-4 py-1.5 sm:gap-3 sm:px-6">
         <p className="min-w-0 flex-1 text-xs leading-snug text-muted-foreground sm:text-sm">

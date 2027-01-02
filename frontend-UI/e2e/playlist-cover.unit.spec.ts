@@ -19,6 +19,12 @@ test("one to three tiles show the first track alone, never a grid with holes", (
   expect(coverLayout([art(1), art(2), art(3)])).toEqual({ kind: "single", src: art(1) });
 });
 
+test("the demo's drawn artwork makes a cover too", () => {
+  const drawn = "data:image/svg+xml,%3Csvg%2F%3E";
+  expect(coverLayout([drawn, drawn, drawn, drawn])).toEqual({ kind: "grid", tiles: [drawn, drawn, drawn, drawn] });
+  expect(coverLayout(["data:text/html,x"])).toBeNull();
+});
+
 test("no usable tile means no layout, so the placeholder stays", () => {
   expect(coverLayout([])).toBeNull();
   expect(coverLayout(null)).toBeNull();
