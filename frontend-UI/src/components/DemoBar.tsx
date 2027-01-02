@@ -6,6 +6,7 @@ import { RotateCcw, X } from "lucide-react";
 import { Button, IconButton, useAnnounce } from "@/components/ui";
 import posthog from "@/lib/analytics";
 import { DEMO_NOTICE_EVENT, claimDemoStart, leaveDemo, resetDemo, stopDemoLink } from "@/lib/demo/mode";
+import { recordDemo, recordDemoTool } from "@/lib/demo/usage";
 import { loginNextPath } from "@/lib/login-next";
 import { NAV_LINKS } from "@/lib/nav";
 
@@ -22,10 +23,15 @@ export function DemoBar() {
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
-    if (claimDemoStart()) posthog.capture("demo_started", { page: window.location.pathname });
+    if (!claimDemoStart()) return;
+    posthog.capture("demo_started", { page: window.location.pathname });
+    recordDemo("open");
   }, []);
 
-  useEffect(() => setNotice(null), [pathname]);
+  useEffect(() => {
+    setNotice(null);
+    recordDemoTool("tool-open");
+  }, [pathname]);
 
   useEffect(() => {
     const onNotice = (event: Event) => {
@@ -53,6 +59,7 @@ export function DemoBar() {
 
   const connect = () => {
     posthog.capture("demo_connect_clicked", { page: pathname ?? "" });
+    recordDemo("connect");
     const query = `?next=${encodeURIComponent(pathname ?? "")}`;
     // Only a tool is worth coming back to after signing in.
     leaveDemo(loginNextPath(query, NAV_LINKS.map((link) => link.href)) ? `/login/${query}` : "/login/");

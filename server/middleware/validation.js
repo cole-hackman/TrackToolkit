@@ -7,6 +7,7 @@ import { GENRE_FOCUS_SLUGS } from '../lib/genres.js';
 import { isSoundCloudApiUrl } from '../lib/sc-cursor.js';
 import { isAllowedSourceUrl } from '../lib/setlist.js';
 import { runField } from '../lib/run-info.js';
+import { DEMO_EVENTS, DEMO_TOOL_EVENTS, DEMO_TOOLS } from '../lib/demo-usage.js';
 
 function validateSoundCloudUrl(value) {
   if (!value) return true;
@@ -771,6 +772,33 @@ export const validateExperimentExposure = [
     .withMessage('key must be a flag key (a-z, 0-9, dashes; 2-60 chars)'),
   handleValidationErrors
 ];
+
+/** The random id a browser made for the demo (frontend lib/demo/mode.ts). */
+const demoVisitorField = () =>
+  body('visitor')
+    .isString()
+    .matches(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
+    .withMessage('visitor must be a random UUID');
+
+/** POST /api/demo/activity: `tool` goes with the tool events and no other. */
+export const validateDemoActivity = [
+  demoVisitorField(),
+  body('event')
+    .isString()
+    .isIn(DEMO_EVENTS)
+    .withMessage(`event must be one of: ${DEMO_EVENTS.join(', ')}`),
+  body('tool').custom((tool, { req }) => {
+    const wanted = DEMO_TOOL_EVENTS.includes(req.body?.event);
+    if (wanted ? typeof tool !== 'string' || !DEMO_TOOLS.includes(tool) : tool !== undefined) {
+      throw new Error('tool must be a demo tool, on tool events only');
+    }
+    return true;
+  }),
+  handleValidationErrors
+];
+
+/** POST /api/demo/login */
+export const validateDemoLogin = [demoVisitorField(), handleValidationErrors];
 
 /**
  * Validation for lightweight feature-usage events (POST /api/events).

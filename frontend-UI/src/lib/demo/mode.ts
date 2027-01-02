@@ -5,12 +5,15 @@
  * `apiFetch` answers from `lib/demo/backend.ts` and sends nothing: no
  * SoundCloud account, session or database is involved. The flag and the
  * visitor's changes live in sessionStorage, so they last as long as the tab
- * and never touch what a real account keeps in localStorage.
+ * and never touch what a real account keeps in localStorage. The one thing
+ * kept longer is a random id, for counting who logs in after the demo
+ * (`lib/demo/usage.ts`).
  */
 
 const FLAG_KEY = "track-toolkit-demo";
 export const DEMO_STATE_KEY = "track-toolkit-demo-state";
 const COUNTED_KEY = "track-toolkit-demo-counted";
+const VISITOR_KEY = "track-toolkit-demo-visitor";
 
 export function isDemo(): boolean {
   try {
@@ -46,6 +49,34 @@ export function claimDemoStart(): boolean {
     return true;
   } catch {
     return false;
+  }
+}
+
+/** This browser's id in the demo counts, or null if it has none. */
+export function demoVisitor(): string | null {
+  try {
+    return window.localStorage.getItem(VISITOR_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/** The same id, made on first use. Null when the browser can't make or keep one. */
+export function ensureDemoVisitor(): string | null {
+  try {
+    const id = demoVisitor() ?? crypto.randomUUID();
+    window.localStorage.setItem(VISITOR_KEY, id);
+    return id;
+  } catch {
+    return null;
+  }
+}
+
+export function forgetDemoVisitor(): void {
+  try {
+    window.localStorage.removeItem(VISITOR_KEY);
+  } catch {
+    // Nothing was stored.
   }
 }
 

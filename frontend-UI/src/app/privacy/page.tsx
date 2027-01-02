@@ -13,7 +13,7 @@ import { SiteFooter } from "@/components/public/SiteFooter";
  * nothing about when the terms actually changed, which is the one thing the
  * date is for.
  */
-const LAST_UPDATED = "2026-12-22";
+const LAST_UPDATED = "2027-01-01";
 
 const MONTHS = [
   "January",
@@ -105,6 +105,12 @@ const COLLECTED: { data: string; source: string; why: string; kept: string }[] =
     source: "Sent by your browser to PostHog as you use the site",
     why: "To see which tools are used and where people get stuck or hit errors",
     kept: "By PostHog, under our retention setting there; not deleted automatically with your account, so ask us",
+  },
+  {
+    data: "Demo use: that this browser opened the demo and when, which tools it opened and ran there, whether Connect was pressed, and whether someone signed in afterwards, when, and if the account was new. Kept under a random id, without your account, name or IP address",
+    source: "Sent by your browser while you use the demo, and once after you sign in",
+    why: "To see how the demo is used and how many people go on to sign in",
+    kept: "While the service runs. It is not tied to your account",
   },
   {
     data: "Library cache: copies of your likes, playlists, followings, followers and reposts exactly as SoundCloud returns them",
@@ -316,6 +322,12 @@ export default function PrivacyPage() {
                 PostHog.
               </p>
               <p className="mt-4">
+                If you open the demo, its sample library and your changes to it
+                stay in that browser tab. We also keep a random id in browser
+                storage and send it to us with the demo use described above. It
+                is removed once you have signed in.
+              </p>
+              <p className="mt-4">
                 None of these track you across sites, which is why there is no
                 cookie banner.
               </p>
@@ -464,6 +476,11 @@ export default function PrivacyPage() {
               <ul className="list-disc space-y-2 pl-6 mt-3">
                 <li>
                   <strong className="text-foreground">{LAST_UPDATED}</strong> —
+                  Added demo use: how the demo is used and whether a sign-in
+                  follows, under a random id that is not tied to your account.
+                </li>
+                <li>
+                  <strong className="text-foreground">2026-12-22</strong> —
                   Added usage analytics through PostHog: page views, clicks,
                   tool outcomes and errors, tied to your account when you are
                   signed in. No session recording. Corrected the Neon entry:

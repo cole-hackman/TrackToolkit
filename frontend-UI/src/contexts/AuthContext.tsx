@@ -3,7 +3,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import posthog from "@/lib/analytics";
 import { registerSessionExpiredHandler } from "@/lib/api";
-import { DEMO_USERNAME, endDemo, isDemo, leaveDemo } from "@/lib/demo/mode";
+import { DEMO_USERNAME, demoVisitor, endDemo, isDemo, leaveDemo } from "@/lib/demo/mode";
 
 interface User {
   id: string;
@@ -120,6 +120,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         };
         setUser(nextUser);
         setIsAuthenticated(true);
+        // Loaded only here: almost no signed-in page has a demo visit to report.
+        if (demoVisitor()) {
+          void import("@/lib/demo/usage").then(({ reportDemoLogin }) => reportDemoLogin()).catch(() => undefined);
+        }
 
         // The API's userId is the stable account key. Identify once when the
         // OAuth session becomes known so events and captured errors inherit it.

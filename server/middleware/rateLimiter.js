@@ -91,6 +91,21 @@ export const libraryReadRateLimiter = createLimiter({
 });
 
 /**
+ * Demo usage counts (routes/demo.js), per IP: the demo has no account to key
+ * on. One visitor sends at most about 45 (each tool once opened and once run),
+ * so this leaves room for several people behind one address.
+ */
+export const demoUsageRateLimiter = createLimiter({
+  windowMs: 60 * 60 * 1000, // 1 hour
+  max: 300,
+  message: {
+    error: 'Too many demo events, please try again later.',
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+/**
  * Light rate limiter for health check endpoint
  * Allows 60 requests per minute per IP (prevents abuse while allowing monitoring)
  */

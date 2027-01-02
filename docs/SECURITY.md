@@ -29,7 +29,9 @@ accepted risks and scope, not protections.
     seconds, `lib/auth-cache.js`).
   - Every `/api` route that acts for a user runs `authenticateUser`; admin
     routes also run `adminAuth`. Signed out by design: login, callback, logout,
-    `/me` (checks the cookie itself), `/api/stats/public` and `/health`.
+    `/me` (checks the cookie itself), `/api/stats/public`,
+    `/api/demo/activity` (writes demo counts under a random id, per-IP limit,
+    fixed event and tool names) and `/health`.
   - Both CSRF layers below stay.
   - The CSP names no third-party script, style or font source.
 - **Accepted risks:** no server-side session revocation (see Session lifetime).
